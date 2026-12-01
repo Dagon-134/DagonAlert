@@ -1,6 +1,3 @@
-import websockets
-import json
-
 import logging
 
 class TopHighLow:
@@ -35,4 +32,4 @@ class TopHighLow:
         for ticker in top_fall[:10]:
             answer_low.append(f"{ticker.symbol} || {ticker.price_change_percent}%")
             
-        return f'ТОП 10 роста и падения:\n{'\n'.join(answer_high)}\n____{'\n'.join(answer_low[::-1])}'
+        return f'ТОП 10 роста и падения:\n{'\n'.join(answer_high)}\n\n{'\n'.join(answer_low[::-1])}'

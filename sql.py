@@ -39,9 +39,10 @@ class Repo:
             cursor.execute("""SELECT tg_id FROM users""")
             tg_id_all_users = cursor.fetchall()
             list_og_tgid = []
+            logging.info(tg_id_all_users)
             for i in tg_id_all_users:
                 list_og_tgid.append(i[0])
-            
+            logging.info(f'Список всех пользователей: {list_og_tgid}')
             return list_og_tgid
         
     def getTimerInformation(self, tg_id: int):

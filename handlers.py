@@ -5,7 +5,7 @@ from aiogram.types import Message, CallbackQuery
 from aiogram.filters import Command, CommandStart
 
 from keyboards import turn_timer, menu
-from src.domain.get_top_high_low_coins_24h import TopHighLow
+from src.domain.binance.get_top_high_low_binance_coins_24h import TopHighLow
 
 import logging
 
@@ -27,10 +27,10 @@ bot = Bot(token=bot_url)
 async def send_alert(alert, repo: Repo):
     list_of_tgid = repo.getTgId()
     for user_id in list_of_tgid:
+        logging.info(f'Отправляю сообщение пользователю с айди: {user_id}')
         await bot.send_message(
             chat_id=user_id,
-            text=alert,
-            parse_mode="MarkdownV2"
+            text=alert
         )
 
 #Старт
