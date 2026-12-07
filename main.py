@@ -1,21 +1,14 @@
-from aiogram import Bot, Dispatcher
-
-from sql import Repo
-
 import logging
-
-from dotenv import load_dotenv
 import os
 
-from handlers import rt_handler
-
-from pybit.unified_trading import HTTP
-
+from aiogram import Bot, Dispatcher
 from binance_common.configuration import ConfigurationRestAPI
 from binance_common.constants import DERIVATIVES_TRADING_USDS_FUTURES_REST_API_PROD_URL
-from binance_sdk_derivatives_trading_usds_futures.derivatives_trading_usds_futures import DerivativesTradingUsdsFutures
-
-from pybit.unified_trading import WebSocket
+from binance_sdk_derivatives_trading_usds_futures.derivatives_trading_usds_futures import (
+    DerivativesTradingUsdsFutures,
+)
+from dotenv import load_dotenv
+from pybit.unified_trading import HTTP, WebSocket
 
 ws_1m = WebSocket(
     testnet=False,
@@ -34,16 +27,19 @@ config = ConfigurationRestAPI(
 )
 
 
-from src.domain.binance.get_binance_coins import GetCoins
-from src.domain.binance.checking_binance_changes_1m import CheckingCoins_1m_binance
-from src.domain.binance.checking_binance_changes_5m import CheckingCoins_5m_binance
-from src.domain.binance.get_top_high_low_binance_coins_24h import TopHighLow
-from src.domain.bybit.get_coins import GetBYBITCoins
-from src.domain.bybit.checking_bybit_changes_1m import CheckingCoins_1m_bybit
-from src.domain.bybit.checking_bybit_changes_5m import CheckingCoins_5m_bybit
-from handlers import send_alert
-
 import asyncio
+
+from handlers import send_alert
+from handlers import rt_handler
+from src.infrastructure.db.sql import Repo
+from src.core.binance.checking_binance_candles import CheckingCoins_binance
+from src.core.binance.get_binance_coins import GetCoins
+from src.core.binance.get_top_high_low_binance_coins_24h import TopHighLow
+from src.core.binance.order_book.density_detector import DensityDetector
+from src.core.binance.order_book.order_book_manager import OrderBookManager
+from src.core.binance.order_book.order_book_scanner import OrderBookScanner
+from src.core.bybit.cheking_bybit_candles import CheckingCoins_bybit
+from src.core.bybit.get_coins import GetBYBITCoins
 
 load_dotenv()
 
@@ -54,8 +50,10 @@ bot = Bot(token=bot_url)
 
 dp = Dispatcher()
 
+
 async def alert_callback(text):
-    await send_alert(text, dp['repo'])
+    await send_alert(text, dp["repo"])
+
 
 async def main():
     logging.basicConfig(level=logging.INFO)
@@ -64,37 +62,43 @@ async def main():
         testnet=False,
     )
     ##
-    client_binacne = DerivativesTradingUsdsFutures(
-        config_rest_api=config
-    )
+    connect_binance_ws = "wss://fstream.binance.com/market/stream"
     ##
-    connect = os.getenv('TABLE')
-    dp['repo'] = Repo(connect)
-    logging.info(f'Подключение к дб:{connect}')
+    client_binacne = DerivativesTradingUsdsFutures(config_rest_api=config)
     ##
-    logging.info('ДОШЁЛ')
+    connect = os.getenv("TABLE")
+    dp["repo"] = Repo(connect)
+    logging.info(f"Подключение к дб:{connect}")
+    ##
+    logging.info("ДОШЁЛ")
     ##
     get_bybit_coins = GetBYBITCoins(client_bybit)
     coins_bybit = get_bybit_coins.get_coins_bybit()
     ##
     get_binance_coins = GetCoins(client_binacne)
-    dp['top'] = TopHighLow(client_binacne)
-    coins_binance = await get_binance_coins.get_coins()
+    detector = DensityDetector(5, 10000, 5)
+    dp["get_binance_coins"] = GetCoins(client_binacne)
+    dp["scaner"] = OrderBookScanner(client_binacne, detector)
+    dp["top"] = TopHighLow(client_binacne)
+    coins_binance = get_binance_coins.get_coins()
     ##
-    check_1m_bybit = CheckingCoins_1m_bybit(ws_1m)
-    check_5m_bybit = CheckingCoins_5m_bybit(ws_5m)
+    dp["order_book_manager"] = OrderBookManager(client_binacne)
     ##
-    check_1m_binance = CheckingCoins_1m_binance()
-    check_5m_binance = CheckingCoins_5m_binance()
+    check_1m_bybit = CheckingCoins_bybit(ws_1m, 1)
+    check_5m_bybit = CheckingCoins_bybit(ws_5m, 5)
+    ##
+    check_1m_binance = CheckingCoins_binance(connect_binance_ws, 1)
+    check_5m_binance = CheckingCoins_binance(connect_binance_ws, 2)
     ##
     dp.include_router(rt_handler)
     ##
-    logging.info('Начинаю просмотр всех монет')
+    logging.info("Начинаю просмотр всех монет")
     take_task = asyncio.gather(
-        check_5m_binance.checking_binance_5m(coins_binance, on_signal=alert_callback),
-        check_1m_binance.checking_binance_1m(coins_binance, on_signal=alert_callback),
-        check_5m_bybit.checking_bybit_5m(coins_bybit, on_signal=alert_callback),
-        check_1m_bybit.checking_bybit_1m(coins_bybit, on_signal=alert_callback))
+        check_5m_binance.checking_binance(coins_binance, on_signal=alert_callback),
+        check_1m_binance.checking_binance(coins_binance, on_signal=alert_callback),
+        check_5m_bybit.checking_bybit(coins_bybit, on_signal=alert_callback),
+        check_1m_bybit.checking_bybit(coins_bybit, on_signal=alert_callback)
+    )
 
     try:
         await dp.start_polling(bot)
@@ -106,5 +110,6 @@ async def main():
             await take_task
         except asyncio.CancelledError:
             pass
+
 
 asyncio.run(main())
