@@ -2,5 +2,6 @@ from dataclasses import dataclass
 
 
 @dataclass
-class User:
+class UserInCore:
+
     tg_id: int

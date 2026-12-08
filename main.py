@@ -32,9 +32,9 @@ import asyncio
 from handlers import send_alert
 from handlers import rt_handler
 from src.infrastructure.db.sql import Repo
-from src.core.binance.checking_binance_candles import CheckingCoins_binance
-from src.core.binance.get_binance_coins import GetCoins
-from src.core.binance.get_top_high_low_binance_coins_24h import TopHighLow
+from src.infrastructure.binance.get_binance_coins import GetCoins
+from src.infrastructure.binance.checking import CheckingBinance
+from src.infrastructure.binance.get_ticker24h import Ticker24h
 from src.core.binance.order_book.density_detector import DensityDetector
 from src.core.binance.order_book.order_book_manager import OrderBookManager
 from src.core.binance.order_book.order_book_scanner import OrderBookScanner
@@ -79,7 +79,7 @@ async def main():
     detector = DensityDetector(5, 10000, 5)
     dp["get_binance_coins"] = GetCoins(client_binacne)
     dp["scaner"] = OrderBookScanner(client_binacne, detector)
-    dp["top"] = TopHighLow(client_binacne)
+    dp["ticker24"] = Ticker24h(client_binacne)
     coins_binance = get_binance_coins.get_coins()
     ##
     dp["order_book_manager"] = OrderBookManager(client_binacne)
@@ -87,15 +87,15 @@ async def main():
     check_1m_bybit = CheckingCoins_bybit(ws_1m, 1)
     check_5m_bybit = CheckingCoins_bybit(ws_5m, 5)
     ##
-    check_1m_binance = CheckingCoins_binance(connect_binance_ws, 1)
-    check_5m_binance = CheckingCoins_binance(connect_binance_ws, 2)
+    check_1m_binance = CheckingBinance(coins_binance, 1)
+    check_5m_binance = CheckingBinance(coins_binance, 5)
     ##
     dp.include_router(rt_handler)
     ##
     logging.info("Начинаю просмотр всех монет")
     take_task = asyncio.gather(
-        check_5m_binance.checking_binance(coins_binance, on_signal=alert_callback),
-        check_1m_binance.checking_binance(coins_binance, on_signal=alert_callback),
+        check_5m_binance.get_changes(on_signal=alert_callback),
+        check_1m_binance.get_changes(on_signal=alert_callback),
         check_5m_bybit.checking_bybit(coins_bybit, on_signal=alert_callback),
         check_1m_bybit.checking_bybit(coins_bybit, on_signal=alert_callback)
     )

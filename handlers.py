@@ -8,9 +8,11 @@ from aiogram.types import CallbackQuery, Message
 
 from keyboards import menu, turn_timer
 from src.infrastructure.db.sql import Repo
+from src.infrastructure.binance.get_ticker24h import Ticker24h
 from src.core.binance.get_binance_coins import GetCoins
 from src.core.binance.get_top_high_low_binance_coins_24h import TopHighLow
 from src.core.binance.order_book.order_book_scanner import OrderBookScanner
+from src.infrastructure.db.entities.user import User
 
 rt_handler = Router()
 
@@ -42,9 +44,16 @@ async def stast_bot(message: Message, repo: Repo):
             text=f"👋Привет, {message.from_user.first_name}!\n\nРад видеть вас в DagonAlert!\n\n🔵DagonAlert - это TgBot для мониторинга рынка, здесь вы сможите абсолютно бесплатно узнавать о листингах монет, о резком изменение цены монеты, о наличие повышенной волотильности какой-либо монеты.",
         )
         tg_id = message.from_user.id
-        answer = repo.isUserExist(tg_id)
+        name =message.from_user.first_name
+        user = User(
+            tg_id=tg_id,
+            name=name
+        )
+        logging.info('начинаю проверять наличие пользователя')
+        answer = repo.isUserExist(user)
         if answer == False:
-            repo.addUser(tg_id)
+            logging.info('пользователя не нашёл начинаю загружать его в бд')
+            repo.addUser(user)
 
 
 # Меню
@@ -74,9 +83,13 @@ async def turn_on_timer(callback: CallbackQuery, repo: Repo):
         text="Таймер успешно подключён.\n\nЕсли хотите отключить зайдите обратно в Таймер и там отключите"
     )
     tg_id = callback.from_user.id
-    logging.info(tg_id)
+    name =callback.from_user.first_name
+    user = User(
+            tg_id=tg_id,
+            name=name
+        )
     new_cust = True
-    repo.changeTimerImformation(new_cust, tg_id)
+    repo.changeTimerImformation(new_cust, user)
 
 
 @rt_handler.callback_query(F.data == "turnOff")
@@ -85,9 +98,13 @@ async def turn_off_timer(callback: CallbackQuery, repo: Repo):
         text="Таймер успешно отключён.\n\nЕсли хотите отключить зайдите обратно в Таймер и там подключить"
     )
     tg_id = callback.from_user.id
-    logging.info(tg_id)
+    name =callback.from_user.first_name
+    user = User(
+        tg_id=tg_id,
+        name=name
+    )
     new_cust = False
-    repo.changeTimerImformation(new_cust, tg_id)
+    repo.changeTimerImformation(new_cust, user)
 
 
 @rt_handler.message(Command("get_volatility"))
@@ -98,8 +115,10 @@ async def get_volatility(message: Message):
 
 ###
 @rt_handler.message(F.text == "Топ 10 роста и падения")
-async def get_top_high_low(message: Message, top: TopHighLow):
-    answer = top.get_top()
+async def get_top_high_low(message: Message, ticker24: Ticker24h):
+    ticker = ticker24.get_ticker()
+    top = TopHighLow()
+    answer = top.get_top(ticker)
     await message.answer(f"{answer}")
 
 

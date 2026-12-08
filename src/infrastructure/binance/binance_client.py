@@ -3,11 +3,9 @@ import logging
 
 import websockets
 
-PERCENT_FOR_ALERT_1M = 2.5
-PERCENT_FOR_ALERT_5M = 5.0
+from src.core.value_objects.candle import Candle
 
-
-class CheckingCoins_binance:
+class BinanceClient:
 
     def __init__(self, ws, dur):
         self.ws = ws
@@ -17,7 +15,7 @@ class CheckingCoins_binance:
         for i in range(0, len(list), size):
             yield list[i : i + size]
 
-    async def checking_binance(self, coins, on_signal):
+    async def checking_binance(self, coins):
 
         async with websockets.connect(self.ws) as ws:
             subscribe_message = {"method": "SUBSCRIBE", "params": [], "id": 1}
@@ -31,6 +29,7 @@ class CheckingCoins_binance:
                 subscribe_message["params"] = chunk
                 message = json.dumps(subscribe_message)
                 await ws.send(message)
+
             logging.info("отправил")
             async for message in ws:
                 message = json.loads(message)
@@ -41,22 +40,12 @@ class CheckingCoins_binance:
                     open_price = float(message["data"]["k"]["o"])
                     res = ((close_price - open_price) / open_price) * 100
 
-                    if self.dur == '1':
-                        if res >= PERCENT_FOR_ALERT_1M:
-                            signal = f"🟢BINANCE: {message['data']['s']} выросла на {res:.2f}% за 1 минуту\n📈Цена: {message['data']['k']['c']}"
-                            await on_signal(signal)
-
-                        elif res <= -PERCENT_FOR_ALERT_1M:
-                            signal = f"🔴BINANCE: {message['data']['s']} упала на {res:.2f}% за 1 минуту\n📉Цена: {message['data']['k']['c']}"
-                            await on_signal(signal)
-
-                    else:
-                        if res >= PERCENT_FOR_ALERT_5M:
-                            signal = f"🚨BINANCE:\n{message['data']['s']} выросла на {res:.2f}% за 5 минут\n📈Цена: {message['data']['k']['c']}\n"
-                            await on_signal(signal)
-
-                        elif res <= -PERCENT_FOR_ALERT_5M:
-                            signal = f"🚨BINANCE:\n{message['data']['s']} упала на {res:.2f}% за 5 минут\n📉Цена: {message['data']['k']['c']}\n"
-                            await on_signal(signal)
-
-
+                    candle = Candle(
+                        symbol=message["data"]["s"],
+                        interval=message["data"]["k"]["i"],
+                        open=message["data"]["k"]["o"],
+                        close=message["data"]["k"]["c"],
+                        change=res,
+                        confirm=message["data"]["k"]["x"]
+                    )
+                    yield candle

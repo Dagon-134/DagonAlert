@@ -1,14 +1,7 @@
 class TopHighLow:
-    def __init__(self, client):
-        self.client = client
 
-    def get_top(self):
-        response = self.client.rest_api.ticker24hr_price_change_statistics()
-        data = response.data()
+    def get_top(self, tickers):
 
-        tickers = data.actual_instance
-
-        # Сортируем по проценту изменения цены (по убыванию)
         top_growth = sorted(
             tickers, key=lambda x: float(x.price_change_percent), reverse=True
         )

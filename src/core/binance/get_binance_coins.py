@@ -18,7 +18,6 @@ class GetCoins:
                     Coin.from_binance(coin)
                     for coin in data.symbols
                 ]
-                logging.info(coins[:3])
                 return coins
 
         except Exception as e:
