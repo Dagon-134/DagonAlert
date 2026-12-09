@@ -1,10 +1,12 @@
 import asyncio
 
+import logging
+
+from src.core.value_objects.glass import Glass
 
 class OrderBookScanner:
-    def __init__(self, client, detector):
+    def __init__(self, client):
         self.client = client
-        self.detector = detector
 
     def get_order_book(self, symbol):
         response = self.client.rest_api.order_book(
@@ -15,10 +17,17 @@ class OrderBookScanner:
         bids = data.bids
         asks = data.asks
 
-        return {"symbol": symbol, "bids": bids, "asks": asks}
+        glass = Glass(
+            symbol=symbol,
+            bids=bids,
+            asks=asks
+        )
+
+        return glass
 
     async def scan_symbols(self, symbols):
         semaphore = asyncio.Semaphore(5)
+        logging.info('Начал scan_symbols')
 
         async def fetch(symbol):
             async with semaphore:

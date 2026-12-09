@@ -23,7 +23,7 @@ class CheckingCoins_bybit:
                 close_price = float(message["data"][0]["close"])
                 open_price = float(message["data"][0]["open"])
                 res = ((close_price - open_price) / open_price) * 100
-                if self.dur == '1':
+                if self.dur == '1m':
                     if res > PERCENT_FOR_ALERT_1M:
                         signal = f"🟢BYBIT:\n{message['topic'].replace('kline.1.', '')} выросла на {res:.2f}% за {self.dur} минуту\n📈Цена: {message['data'][0]['close']}"
                         asyncio.run_coroutine_threadsafe(on_signal(signal), loop)

@@ -76,16 +76,16 @@ async def main():
     coins_bybit = get_bybit_coins.get_coins_bybit()
     ##
     get_binance_coins = GetCoins(client_binacne)
-    detector = DensityDetector(5, 10000, 5)
+    dp['detector'] = DensityDetector()
     dp["get_binance_coins"] = GetCoins(client_binacne)
-    dp["scaner"] = OrderBookScanner(client_binacne, detector)
+    dp["scaner"] = OrderBookScanner(client_binacne)
     dp["ticker24"] = Ticker24h(client_binacne)
     coins_binance = get_binance_coins.get_coins()
     ##
     dp["order_book_manager"] = OrderBookManager(client_binacne)
     ##
-    check_1m_bybit = CheckingCoins_bybit(ws_1m, 1)
-    check_5m_bybit = CheckingCoins_bybit(ws_5m, 5)
+    check_1m_bybit = CheckingCoins_bybit(ws_1m, '1m')
+    check_5m_bybit = CheckingCoins_bybit(ws_5m, '5m')
     ##
     check_1m_binance = CheckingBinance(coins_binance, 1)
     check_5m_binance = CheckingBinance(coins_binance, 5)

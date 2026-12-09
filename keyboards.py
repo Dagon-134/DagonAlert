@@ -10,16 +10,26 @@ def menu() -> ReplyKeyboardMarkup:
 
     menu = ReplyKeyboardMarkup(
         keyboard=[
-            [KeyboardButton(text="Таймер")],
-            [KeyboardButton(text="Настройка бирж")],
-            [KeyboardButton(text="Настройка алертов")],
-            [KeyboardButton(text="Топ 10 роста и падения")],
+            [KeyboardButton(text="⚙️Настроить DagonAlert")],
+            [KeyboardButton(text="📊Топ 10 роста и падения"), KeyboardButton(text='📡Сканировать стаканы')],
         ],
         one_time_keyboard=True,
         resize_keyboard=True,
     )
 
     return menu
+
+def settings_menu() -> InlineKeyboardMarkup:
+
+    settings = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="Настройки бирж", callback_data='forex')],
+            [InlineKeyboardButton(text="⏰Таймер", callback_data='timer')]
+        ],
+        one_time_keyboard=True,
+    )
+
+    return settings
 
 
 def turn_timer() -> InlineKeyboardMarkup:

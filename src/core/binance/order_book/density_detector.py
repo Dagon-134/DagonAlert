@@ -1,36 +1,82 @@
-class DensityDetector:
-    def __init__(self, multiplier, min_value, neighbor_count):
-        self.multiplier = multiplier
-        self.min_value = min_value
-        self.neighbor_count = neighbor_count
+from src.core.value_objects.glass import Glass
+from src.core.value_objects.dentity import Density
+from src.core.value_objects.dentity_list import DensityList
 
+import logging
+
+import asyncio
+
+
+class DensityDetector:
+
+    #Функция проходит по одной стороне стакана(bid или ask). Проходится по каждому уровню, пытается найти большую плотность
     def math_and_result(self, sorted_list):
-        densities = []
-        for index, level in enumerate(sorted_list):
-            if index < 5 or index > len(sorted_list) - 6:
+        densities = [] # Итоговый список плотностей
+
+        for index, level in enumerate(sorted_list): # Проходимся по списку
+
+            if index < 100 or index + 100 >= len(sorted_list):
                 continue
-            count_usdt = float(level[0]) * float(level[1])
+
+            count_usdt = float(level[0]) * float(level[1]) # level[0] - цена, level[1] - заявка в монетах
+
             first_five = [
                 float(level[0]) * float(level[1])
-                for level in sorted_list[index - 5 : index]
-            ]
+                for level in sorted_list[index - 100 : index]
+            ] # Беру первые 5 заявок снизу. Для каждой нахожу сумму в USDT
+
             next_five = [
                 float(level[0]) * float(level[1])
-                for level in sorted_list[index + 1 : index + 6]
-            ]
-            neighbors = first_five + next_five
-            average = sum(neighbors) / len(neighbors)
-            threshold = max(10000.0, average * 5)
-            if count_usdt >= threshold:
-                densities.append({"price": level[0], "density": count_usdt})
+                for level in sorted_list[index + 1 : index + 101]
+            ] # Беру первые 5 заявок сверху. Для каждой нахожу сумму в USDT
+
+            neighbors = first_five + next_five # Складываю по 5 близжаших заявок с двух сторон
+            average = sum(neighbors) / len(neighbors) # Нахождение среднего
+            threshold = max(500000.0, average * 7) # Обозначение правила: 1)Плотность должна быть не меньше 10 000 USDT; 2)Плотность должна бать в 5 раз больше чем average
+
+            if count_usdt >= threshold: # Если взятая заявка для проверки проходит правило - добавляем в densities
+                density = Density(
+                    price=level[0],
+                    density=round(count_usdt, 2)
+                )
+                densities.append(density)
         return densities
 
-    def find_densities(self, levels, side):
-        if side == "bids":
-            sorted_list = sorted(
-                levels, reverse=True, key=lambda level: float(level[0])
+    #Функция взаимодействует с math_and_result, передавая ей отсортированный список какой-либо стороны. После возвращает список найденых плотностей
+    async def find_densities(self, glasses: list[Glass]):
+        logging.info('Начинаю выполнять find_densities')
+        result = []
+        for glass in glasses:
+            symbol = glass.symbol
+            bids = glass.bids
+            asks = glass.asks
+            densities = []
+
+            #Сортировка для bid
+            sorted_list_bids = sorted(
+                bids, reverse=True, key=lambda level: float(level[0])
             )
-            return self.math_and_result(sorted_list)
-        else:
-            sorted_list = sorted(levels, key=lambda level: float(level[0]))
-            return self.math_and_result(sorted_list)
+
+            #Сортировка для ask
+            sorted_list_asks = sorted(
+                asks, key=lambda level: float(level[0])
+            )
+
+            densities = [
+                self.math_and_result(sorted_list_bids) +
+                self.math_and_result(sorted_list_asks)
+            ]
+
+            density_list = DensityList(
+                symbol=symbol,
+                densities=densities
+            )
+
+            if density_list != DensityList(
+                symbol=symbol,
+                densities=[[]]
+            ) or density_list == []:
+        
+                result.append(density_list)
+
+        return result
