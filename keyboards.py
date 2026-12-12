@@ -4,6 +4,9 @@ from aiogram.types import (
     KeyboardButton,
     ReplyKeyboardMarkup,
 )
+from aiogram.utils.keyboard import InlineKeyboardBuilder
+
+from src.infrastructure.db.entities.user import User
 
 
 def menu() -> ReplyKeyboardMarkup:
@@ -23,23 +26,44 @@ def settings_menu() -> InlineKeyboardMarkup:
 
     settings = InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="Настройки бирж", callback_data='forex')],
+            [InlineKeyboardButton(text="💱Настройка бирж", callback_data='forex_settings')],
             [InlineKeyboardButton(text="⏰Таймер", callback_data='timer')]
         ],
         one_time_keyboard=True,
+        resize_keyboard=True,
     )
 
     return settings
 
+def settings_forex(user: User, setting1, setting2):
 
-def turn_timer() -> InlineKeyboardMarkup:
+    settings_builder_forex = InlineKeyboardBuilder()
+    user_settings = {}
+    user_settings[user.tg_id] = {"Binance": setting2, "ByBit": setting1}
 
-    turn = InlineKeyboardMarkup(
-        inline_keyboard=[
-            [InlineKeyboardButton(text="Вкл", callback_data="turnOn")],
-            [InlineKeyboardButton(text="Выкл", callback_data="turnOff")],
-        ],
-        one_time_keyboard=True,
-    )
+    for key, status in user_settings[user.tg_id].items():
+        text = f"{key} : Вкл" if status else f"{key} : Выкл"
+        button_style = "success" if status else "danger" 
+        settings_builder_forex.button(text=text, callback_data=f"toggle:{key}", style=button_style)
 
-    return turn
+    settings_builder_forex.button(text='<-Назад', callback_data='exit')
+    settings_builder_forex.adjust(1)
+    return settings_builder_forex.as_markup()
+
+
+
+def settings_timer(setting1, setting2, setting3, user: User) -> InlineKeyboardMarkup:
+
+
+    settings_builder_timer = InlineKeyboardBuilder()
+    user_settings = {}
+    user_settings[user.tg_id] = {"15m": setting1, "1h": setting2, "4h": setting3}
+
+    for key, status in user_settings[user.tg_id].items():
+        text = f"{key} : Вкл" if status else f"{key} : Выкл"
+        button_style = "success" if status else "danger" 
+        settings_builder_timer.button(text=text, callback_data=f"timer:{key}", style=button_style)
+
+    settings_builder_timer.button(text='<-Назад', callback_data='exit')
+    settings_builder_timer.adjust(1)
+    return settings_builder_timer.as_markup()

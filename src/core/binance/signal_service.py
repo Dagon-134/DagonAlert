@@ -1,6 +1,3 @@
-PERCENT_FOR_ALERT_1M = 0.5
-PERCENT_FOR_ALERT_5M = 5.0
-
 from src.core.value_objects.candle import Candle
 
 class SignalService:
