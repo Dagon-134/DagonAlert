@@ -16,18 +16,22 @@ class Repo:
 
     def get_user_id(self, user: User | int):
         with self.connect.cursor() as cursor:
-            if isinstance(user, int):
-                cursor.execute("""SELECT user_id FROM users WHERE tg_id = %s""", (user,))
+            try:
+                if isinstance(user, int):
+                    cursor.execute("""SELECT user_id FROM users WHERE tg_id = %s""", (user,))
+                    user_id = cursor.fetchall()
+                    if user_id[0] is None:
+                        return None
+                    return user_id[0][0]
+                cursor.execute("""SELECT user_id FROM users WHERE tg_id = %s""", (user.tg_id,))
                 user_id = cursor.fetchall()
+                logging.info(user_id)
                 if user_id[0] is None:
                     return None
                 return user_id[0][0]
-            cursor.execute("""SELECT user_id FROM users WHERE tg_id = %s""", (user.tg_id,))
-            user_id = cursor.fetchall()
-            logging.info(user_id)
-            if user_id[0] is None:
+            except IndexError:
+                logging.error(f'ОШИБКА в get_user_id, не получилось найти пользователя с {user.tg_id}')
                 return None
-            return user_id[0][0]
 
     def isUserExist(self, user: User) -> bool | None:
         with self.connect.cursor() as cursor:
@@ -48,37 +52,38 @@ class Repo:
 
     def getTgId(self):
         with self.connect.cursor() as cursor:
-            cursor.execute("""SELECT tg_id FROM users""")
-            tg_id_all_users = cursor.fetchall()
-            list_og_tgid = []
-            logging.info(tg_id_all_users)
-            for i in tg_id_all_users:
-                list_og_tgid.append(i[0])
-            logging.info(f"Список всех пользователей: {list_og_tgid}")
-            return list_og_tgid
+            try:
+                cursor.execute("""SELECT tg_id FROM users""")
+                tg_id_all_users = cursor.fetchall()
+                list_og_tgid = []
+                logging.info(tg_id_all_users)
+                for i in tg_id_all_users:
+                    list_og_tgid.append(i[0])
+                logging.info(f"Список всех пользователей: {list_og_tgid}")
+                return list_og_tgid
+            except IndexError:
+                logging.error(f'ОШИБКА в getTgId, Список пользоваетлей пуст!')
+                return
 
     def changeTimerSettings(self, new_cust: bool, user: User, timer):
         with self.connect.cursor() as cursor:
-            cursor.execute("""SELECT user_id FROM users WHERE tg_id = %s""", (user.tg_id,))
-            user_id = cursor.fetchall()
-            if user_id[0] is None:
-                pass
+            user_id = self.get_user_id(user)
             if timer == "15m":
                 cursor.execute(
                     """UPDATE timer SET "15m_timer" = %s WHERE user_id = %s""",
-                    (Jsonb(new_cust), user_id[0][0]),
+                    (Jsonb(new_cust), user_id),
                 )
                 self.connect.commit()
             if timer == "1h":
                 cursor.execute(
                     """UPDATE timer SET "1h_timer" = %s WHERE user_id = %s""",
-                    (Jsonb(new_cust), user_id[0][0]),
+                    (Jsonb(new_cust), user_id),
                 )
                 self.connect.commit()
             if timer == "4h":
                 cursor.execute(
                     """UPDATE timer SET "4h_timer" = %s WHERE user_id = %s""",
-                    (Jsonb(new_cust), user_id[0][0]),
+                    (Jsonb(new_cust), user_id),
                 )
                 self.connect.commit()
 
@@ -91,30 +96,22 @@ class Repo:
 
     def isTimerExists(self, user: User) -> bool | None:
         with self.connect.cursor() as cursor:
-                cursor.execute("""SELECT user_id FROM users WHERE tg_id = %s""", (user.tg_id,))
-                user_id = cursor.fetchall()
-                if user_id[0] is None:
-                    return None
-                cursor.execute("""SELECT "15m_timer", "1h_timer", "4h_timer" FROM timer WHERE user_id = %s""", (user_id[0][0],))
+            try:
+                user_id = self.get_user_id(user)
+                cursor.execute("""SELECT "15m_timer", "1h_timer", "4h_timer" FROM timer WHERE user_id = %s""", (user_id,))
                 is_timer_exist = cursor.fetchall()
-                logging.info(is_timer_exist)
                 if is_timer_exist == [({}, {}, {})] or is_timer_exist == []:
                     return None
                 return True
+            except IndexError:
+                logging.error(f'ОШИБКА в isTimerExists, список таймеров выводит: {is_timer_exist}')
 
     def addTimer(self, user: User, timer: Timer | list[Timer]):
         with self.connect.cursor() as cursor:
-            try:
-                cursor.execute("""SELECT user_id FROM users WHERE tg_id = %s""", (user.tg_id,))
-                user_id = cursor.fetchall()
-                logging.info('начинаю добавлять таймер')
-                if user_id[0] is None:
-                    return None
-                cursor.execute("""INSERT INTO timer(user_id, "15m_timer", "1h_timer", "4h_timer") VALUES(%s, %s, %s, %s)""", 
-                                (user_id[0][0], Jsonb(asdict(timer[0])), Jsonb(asdict(timer[1])), Jsonb(asdict(timer[2]))))
-                self.connect.commit()
-            except IndexError:
-                return None
+            user_id = self.get_user_id(user)
+            cursor.execute("""INSERT INTO timer(user_id, "15m_timer", "1h_timer", "4h_timer") VALUES(%s, %s, %s, %s)""", 
+                            (user_id, Jsonb(asdict(timer[0])), Jsonb(asdict(timer[1])), Jsonb(asdict(timer[2]))))
+            self.connect.commit()
 
     def addForexSettings(self, user: User):
         with self.connect.cursor() as cursor:
@@ -124,13 +121,16 @@ class Repo:
 
     def isForexExist(self, user: User) -> bool | None:
         with self.connect.cursor() as cursor:
-            user_id = self.get_user_id(user)
-            cursor.execute("""SELECT binance, bybit FROM forex WHERE user_id = %s""", (user_id,))
-            answer = cursor.fetchall()
-            logging.info(answer)
-            if answer == []:
+            try:
+                user_id = self.get_user_id(user)
+                cursor.execute("""SELECT binance, bybit FROM forex WHERE user_id = %s""", (user_id,))
+                answer = cursor.fetchall()
+                if answer == []:
+                    return None
+                return True
+            except IndexError:
+                logging.error(f'ОШИБКА в isForexExist, answer выводит: {answer}')
                 return None
-            return True
 
     def getForexSettings(self, user: User | int):
         with self.connect.cursor() as cursor:

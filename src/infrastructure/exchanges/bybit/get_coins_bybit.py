@@ -2,7 +2,7 @@ class GetBYBITCoins:
     def __init__(self, client):
         self.client = client
 
-    def get_coins_bybit(self):
+    async def get_coins_bybit(self):
         response = self.client.get_instruments_info(category="linear")
         coins = [
             coin

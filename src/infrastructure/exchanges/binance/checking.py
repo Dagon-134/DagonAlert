@@ -1,4 +1,4 @@
-from src.infrastructure.binance.binance_client import BinanceClient
+from src.infrastructure.exchanges.binance.binance_client import BinanceClient
 from src.core.binance.signal_service import SignalService
 
 import logging

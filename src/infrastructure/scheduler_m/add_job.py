@@ -1,4 +1,3 @@
-from src.infrastructure.db.entities.timer import Timer
 from src.infrastructure.db.entities.user import User
 
 from apscheduler.triggers.cron import CronTrigger

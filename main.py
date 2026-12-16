@@ -33,19 +33,20 @@ config = ConfigurationRestAPI(
 
 import asyncio
 
-from handlers import send_alert
-from handlers import rt_handler
+from src.presentation.telegram.handlers import send_alert
+from src.presentation.telegram.handlers import rt_handler
 from src.infrastructure.db.sql import Repo
-from src.infrastructure.binance.get_binance_coins import GetCoins
-from src.infrastructure.binance.checking import CheckingBinance
-from src.infrastructure.binance.get_ticker24h import Ticker24h
+from src.infrastructure.exchanges.binance.get_binance_coins import GetCoins
+from src.infrastructure.exchanges.bybit.get_coins_bybit import GetBYBITCoins
+from src.infrastructure.exchanges.binance.checking import CheckingBinance
+from src.infrastructure.exchanges.binance.get_ticker24h import Ticker24h
 from src.infrastructure.scheduler_m.add_job import SchedulerStuff
 from src.infrastructure.scheduler_m.scheduler import scheduler
 from src.core.binance.order_book.density_detector import DensityDetector
 from src.core.binance.order_book.order_book_manager import OrderBookManager
 from src.core.binance.order_book.order_book_scanner import OrderBookScanner
-from src.core.bybit.cheking_bybit_candles import CheckingCoins_bybit
-from src.core.bybit.get_coins import GetBYBITCoins
+from src.infrastructure.exchanges.bybit.checking_bybit_candles import CheckingCoins_bybit
+from src.infrastructure.exchanges.bybit.get_coins_bybit import GetBYBITCoins
 
 load_dotenv()
 
@@ -68,18 +69,15 @@ async def main():
         testnet=False,
     )
     ##
-    connect_binance_ws = "wss://fstream.binance.com/market/stream"
-    ##
     client_binacne = DerivativesTradingUsdsFutures(config_rest_api=config)
     ##
     connect = os.getenv("TABLE")
     dp["repo"] = Repo(connect)
-    logging.info(f"Подключение к дб:{connect}")
     ##
     logging.info("ДОШЁЛ")
     ##
     get_bybit_coins = GetBYBITCoins(client_bybit)
-    coins_bybit = get_bybit_coins.get_coins_bybit()
+    coins_bybit = await get_bybit_coins.get_coins_bybit()
     ##
     get_binance_coins = GetCoins(client_binacne)
     dp['detector'] = DensityDetector()

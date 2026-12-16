@@ -6,17 +6,17 @@ from aiogram.enums import ChatAction
 from aiogram.filters import Command, CommandStart
 from aiogram.types import CallbackQuery, Message
 
-from keyboards import menu, settings_timer, settings_menu, settings_forex
+from src.presentation.telegram.keyboards import menu, settings_timer, settings_menu, settings_forex
 from src.infrastructure.db.sql import Repo
-from src.infrastructure.binance.get_ticker24h import Ticker24h
-from src.infrastructure.binance.get_binance_coins import GetCoins
+from src.infrastructure.exchanges.binance.get_ticker24h import Ticker24h
+from src.infrastructure.exchanges.binance.get_binance_coins import GetCoins
 from src.infrastructure.scheduler_m.add_job import SchedulerStuff
 from src.infrastructure.db.entities.user import User
 from src.infrastructure.db.entities.timer import Timer
 from src.core.binance.get_top_high_low_binance_coins_24h import TopHighLow
 from src.core.binance.order_book.order_book_scanner import OrderBookScanner
 from src.core.binance.order_book.density_detector import DensityDetector
-from src.core.binance.get_chunck import get_chunks
+from src.core.get_chunck import get_chunks
 from src.core.binance.get_answer_for_scan import get_answer
 
 rt_handler = Router()
@@ -35,17 +35,17 @@ bot = Bot(token=bot_url)
 
 # Функция для отправки каких либо сообщений всем пользователям
 async def send_alert(alert, repo: Repo):
-    list_of_tgid = repo.getTgId()
+    list_of_tgid = await repo.getTgId()
     for user_id in list_of_tgid:
         if 'BINANCE' in alert[:10]:
             logging.info('binance')
-            isSettings = repo.getForexSettings(user_id)
+            isSettings = await repo.getForexSettings(user_id)
             if isSettings[0][0]:
                 logging.info(f"алерт:{alert} айди: {user_id}")
                 await bot.send_message(chat_id=user_id, text=alert)
         else:
             logging.info('bybit')
-            isSettings = repo.getForexSettings(user_id)
+            isSettings = await repo.getForexSettings(user_id)
             if isSettings[0][1]:
                 logging.info(f"алерт:{alert} айди: {user_id}")
                 await bot.send_message(chat_id=user_id, text=alert)
@@ -71,11 +71,11 @@ async def stast_bot(message: Message, repo: Repo):
             name=name
         )
         logging.info('начинаю проверять наличие пользователя')
-        isUser = repo.isUserExist(user)
+        isUser = await repo.isUserExist(user)
         if isUser is None:
             logging.info('пользователя не нашёл, начинаю загружать его в бд')
-            repo.addUser(user)
-        isTimer = repo.isTimerExists(user)
+            await repo.addUser(user)
+        isTimer = await repo.isTimerExists(user)
         timer_15m = Timer(
             timer='15m',
             isTimer=False,
@@ -93,11 +93,11 @@ async def stast_bot(message: Message, repo: Repo):
         )
         if isTimer is None:
             logging.info(f'не нашёл timer у пользователя {name}:{tg_id}')
-            repo.addTimer(user, [timer_15m, timer_1h, timer_4h])
-        isForex = repo.isForexExist(user)
+            await repo.addTimer(user, [timer_15m, timer_1h, timer_4h])
+        isForex = await repo.isForexExist(user)
         if isForex is None:
             logging.info(f'не нашёл forex у пользователя {name}:{tg_id}')
-            repo.addForexSettings(user)
+            await repo.addForexSettings(user)
 
 # Меню
 @rt_handler.message(Command("menu"))
@@ -150,18 +150,18 @@ async def forex_settings2(callback: CallbackQuery, repo: Repo):
         name=name
     )
     logging.info('начинаю чекать изменения')
-    settings = repo.getForexSettings(user)
+    settings = await repo.getForexSettings(user)
     forex = callback.data.split(":")[1]
     logging.info(forex)
     new_cust: bool
     if forex == 'Binance':
         new_cust = not settings[0][0]
-        repo.changeForexSettings(user, new_cust, forex)
+        await repo.changeForexSettings(user, new_cust, forex)
     else:
         new_cust = not settings[0][1]
-        repo.changeForexSettings(user, new_cust, forex)
+        await repo.changeForexSettings(user, new_cust, forex)
 
-    settings = repo.getForexSettings(user) 
+    settings = await repo.getForexSettings(user) 
 
     await callback.message.edit_reply_markup(reply_markup=settings_forex(user, settings[0][1], settings[0][0]))
 
@@ -187,8 +187,8 @@ async def timer(callback: CallbackQuery, repo: Repo):
         tg_id=tg_id,
         name=name
     )
-    isTimer = repo.isTimerExists(user)
-    timer = repo.getTimerSettings(user)
+    isTimer = await repo.isTimerExists(user)
+    timer = await repo.getTimerSettings(user)
     if isTimer is None:
         logging.info(f'timer н пользователя {name} : {tg_id} не существует')
     await callback.message.edit_text(text="⏰Что выберите?", 
@@ -209,7 +209,7 @@ async def turn_on_timer(callback: CallbackQuery, repo: Repo, sched: SchedulerStu
             name=name
     )
     timer = callback.data.split(":")[1]
-    timer_settings = repo.getTimerSettings(user)
+    timer_settings = await repo.getTimerSettings(user)
     logging.info(timer)
     logging.info(timer_settings)
     for t in timer_settings:
@@ -219,16 +219,16 @@ async def turn_on_timer(callback: CallbackQuery, repo: Repo, sched: SchedulerStu
                 new_cust = {'timer': timer,
                             'token': '',
                             'isTimer': not t['isTimer']}
-                repo.changeTimerSettings(new_cust, user, timer)
+                await repo.changeTimerSettings(new_cust, user, timer)
             else:
                 job_id = sched.add_job(t['timer'], user, send_timer=send_timer)
 
                 new_cust = {'timer': timer,
                             'token': job_id,
                             'isTimer': not t['isTimer']}
-                repo.changeTimerSettings(new_cust, user, timer)
+                await repo.changeTimerSettings(new_cust, user, timer)
 
-    timer_settings = repo.getTimerSettings(user)
+    timer_settings = await repo.getTimerSettings(user)
     await callback.message.edit_reply_markup(reply_markup=settings_timer(
                                             timer_settings[0]['isTimer'], timer_settings[1]['isTimer'], timer_settings[2]['isTimer'], user
                                             ))
@@ -248,7 +248,7 @@ async def turn_off_timer(callback: CallbackQuery, repo: Repo):
         name=name
     )
     new_cust = False 
-    repo.changeTimerImformation(new_cust, user)
+    await repo.changeTimerImformation(new_cust, user)
 
 
 @rt_handler.message(Command("get_volatility"))
