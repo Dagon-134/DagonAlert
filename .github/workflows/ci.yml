@@ -1,0 +1,10 @@
+name: ci
+on:
+  push:
+    branches: master
+jobs: 
+  lint: 
+    runs-on: ubuntu-latest
+    steps: 
+      - name: name 
+        run: echo "hello"
