@@ -7,5 +7,10 @@ jobs:
     runs-on: ubuntu-latest
     steps: 
       - uses: actions/checkout@v7
-      - name: check_folder 
-        run: ls -la 
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13' 
+      - name: installing ruff
+        run: pip install ruff
+      - name: checking
+        run: ruff check .
