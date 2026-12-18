@@ -1,8 +1,8 @@
 import asyncio
-
 import logging
 
 from src.core.value_objects.glass import Glass
+
 
 class OrderBookScanner:
     def __init__(self, client):

@@ -7,6 +7,7 @@ PERCENT_FOR_ALERT_5M = 4.5
 from src.core.bybit.verification_bybit_candles import VerificationCandles
 from src.core.get_chunck import get_chunks
 
+
 class CheckingCoins_bybit:
     def __init__(self, ws, dur):
         self.ws = ws

@@ -2,6 +2,7 @@ import logging
 
 from src.core.value_objects.coin import Coin
 
+
 class GetCoins:
     def __init__(self, client):
         self.client = client

@@ -1,10 +1,8 @@
-from src.core.value_objects.glass import Glass
-from src.core.value_objects.dentity import Density
-from src.core.value_objects.dentity_list import DensityList
-
 import logging
 
-import asyncio
+from src.core.value_objects.dentity import Density
+from src.core.value_objects.dentity_list import DensityList
+from src.core.value_objects.glass import Glass
 
 
 class DensityDetector:

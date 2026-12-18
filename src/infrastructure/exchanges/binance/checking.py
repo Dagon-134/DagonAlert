@@ -1,7 +1,7 @@
-from src.infrastructure.exchanges.binance.binance_client import BinanceClient
-from src.core.binance.signal_service import SignalService
-
 import logging
+
+from src.core.binance.signal_service import SignalService
+from src.infrastructure.exchanges.binance.binance_client import BinanceClient
 
 
 class CheckingBinance:

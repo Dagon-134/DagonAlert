@@ -5,6 +5,7 @@ import websockets
 
 from src.core.value_objects.candle import Candle
 
+
 class BinanceClient:
 
     def __init__(self, ws, dur):

@@ -1,6 +1,6 @@
-from src.infrastructure.db.entities.user import User
-
 from apscheduler.triggers.cron import CronTrigger
+
+from src.infrastructure.db.entities.user import User
 
 
 class SchedulerStuff:

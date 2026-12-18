@@ -13,4 +13,4 @@ jobs:
       - name: installing ruff
         run: pip install ruff
       - name: checking
-        run: ruff check .
+        run: ruff check

@@ -1,6 +1,7 @@
-from dataclasses import dataclass 
+from dataclasses import dataclass
 
-from src.core.value_objects.dentity import Density 
+from src.core.value_objects.dentity import Density
+
 
 @dataclass
 class DensityList:

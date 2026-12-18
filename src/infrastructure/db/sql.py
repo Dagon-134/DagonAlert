@@ -1,12 +1,12 @@
 import logging
-
 from dataclasses import asdict
 
 import psycopg
 from psycopg.types.json import Jsonb
 
-from src.infrastructure.db.entities.user import User
 from src.infrastructure.db.entities.timer import Timer
+from src.infrastructure.db.entities.user import User
+
 
 class Repo:
     def __init__(self, connect):
@@ -35,15 +35,12 @@ class Repo:
 
     def isUserExist(self, user: User) -> bool | None:
         with self.connect.cursor() as cursor:
-            try:
-                cursor.execute("""SELECT tg_id FROM users WHERE tg_id = %s""", (user.tg_id,))
-                id = cursor.fetchall()
-                logging.info(id)
-                if id[0] is None:
-                    return None
-                return True
-            except IndexError:
+            cursor.execute("""SELECT tg_id FROM users WHERE tg_id = %s""", (user.tg_id,))
+            id = cursor.fetchall()
+            logging.info(id)
+            if id == []:
                 return None
+            return True
 
     def addUser(self, user: User):
         with self.connect.cursor() as cursor:
@@ -56,34 +53,32 @@ class Repo:
                 cursor.execute("""SELECT tg_id FROM users""")
                 tg_id_all_users = cursor.fetchall()
                 list_og_tgid = []
-                logging.info(tg_id_all_users)
                 for i in tg_id_all_users:
                     list_og_tgid.append(i[0])
-                logging.info(f"Список всех пользователей: {list_og_tgid}")
                 return list_og_tgid
             except IndexError:
-                logging.error(f'ОШИБКА в getTgId, Список пользоваетлей пуст!')
+                logging.error('ОШИБКА в getTgId, Список пользоваетлей пуст!')
                 return
 
-    def changeTimerSettings(self, new_cust: bool, user: User, timer):
+    def changeTimerSettings(self, timer, user: User):
         with self.connect.cursor() as cursor:
             user_id = self.get_user_id(user)
-            if timer == "15m":
+            if timer['timer'] == "15m":
                 cursor.execute(
                     """UPDATE timer SET "15m_timer" = %s WHERE user_id = %s""",
-                    (Jsonb(new_cust), user_id),
+                    (Jsonb(timer), user_id),
                 )
                 self.connect.commit()
-            if timer == "1h":
+            if timer['timer'] == "1h":
                 cursor.execute(
                     """UPDATE timer SET "1h_timer" = %s WHERE user_id = %s""",
-                    (Jsonb(new_cust), user_id),
+                    (Jsonb(timer), user_id),
                 )
                 self.connect.commit()
-            if timer == "4h":
+            if timer['timer'] == "4h":
                 cursor.execute(
                     """UPDATE timer SET "4h_timer" = %s WHERE user_id = %s""",
-                    (Jsonb(new_cust), user_id),
+                    (Jsonb(timer), user_id),
                 )
                 self.connect.commit()
 
@@ -100,7 +95,7 @@ class Repo:
                 user_id = self.get_user_id(user)
                 cursor.execute("""SELECT "15m_timer", "1h_timer", "4h_timer" FROM timer WHERE user_id = %s""", (user_id,))
                 is_timer_exist = cursor.fetchall()
-                if is_timer_exist == [({}, {}, {})] or is_timer_exist == []:
+                if is_timer_exist == []:
                     return None
                 return True
             except IndexError:
@@ -119,7 +114,7 @@ class Repo:
             cursor.execute("""INSERT INTO forex(user_id) VALUES(%s)""", (user_id,))
             self.connect.commit()
 
-    def isForexExist(self, user: User) -> bool | None:
+    def isForexExists(self, user: User) -> bool | None:
         with self.connect.cursor() as cursor:
             try:
                 user_id = self.get_user_id(user)

@@ -1,5 +1,6 @@
 from src.core.value_objects.candle import Candle
 
+
 class SignalService:
 
 

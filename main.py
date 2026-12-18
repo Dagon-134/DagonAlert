@@ -1,14 +1,14 @@
 import logging
 import os
-from dotenv import load_dotenv
-import certifi 
 
+import certifi
 from aiogram import Bot, Dispatcher
 from binance_common.configuration import ConfigurationRestAPI
 from binance_common.constants import DERIVATIVES_TRADING_USDS_FUTURES_REST_API_PROD_URL
 from binance_sdk_derivatives_trading_usds_futures.derivatives_trading_usds_futures import (
     DerivativesTradingUsdsFutures,
 )
+from dotenv import load_dotenv
 
 os.environ['SSL_CERT_FILE'] = certifi.where()
 
@@ -33,20 +33,20 @@ config = ConfigurationRestAPI(
 
 import asyncio
 
-from src.presentation.telegram.handlers import send_alert
-from src.presentation.telegram.handlers import rt_handler
-from src.infrastructure.db.sql import Repo
-from src.infrastructure.exchanges.binance.get_binance_coins import GetCoins
-from src.infrastructure.exchanges.bybit.get_coins_bybit import GetBYBITCoins
-from src.infrastructure.exchanges.binance.checking import CheckingBinance
-from src.infrastructure.exchanges.binance.get_ticker24h import Ticker24h
-from src.infrastructure.scheduler_m.add_job import SchedulerStuff
-from src.infrastructure.scheduler_m.scheduler import scheduler
 from src.core.binance.order_book.density_detector import DensityDetector
 from src.core.binance.order_book.order_book_manager import OrderBookManager
 from src.core.binance.order_book.order_book_scanner import OrderBookScanner
-from src.infrastructure.exchanges.bybit.checking_bybit_candles import CheckingCoins_bybit
+from src.infrastructure.db.sql import Repo
+from src.infrastructure.exchanges.binance.checking import CheckingBinance
+from src.infrastructure.exchanges.binance.get_binance_coins import GetCoins
+from src.infrastructure.exchanges.binance.get_ticker24h import Ticker24h
+from src.infrastructure.exchanges.bybit.checking_bybit_candles import (
+    CheckingCoins_bybit,
+)
 from src.infrastructure.exchanges.bybit.get_coins_bybit import GetBYBITCoins
+from src.infrastructure.scheduler_m.add_job import SchedulerStuff
+from src.infrastructure.scheduler_m.scheduler import scheduler
+from src.presentation.telegram.handlers import rt_handler, send_alert
 
 load_dotenv()
 
@@ -59,7 +59,8 @@ dp = Dispatcher()
 
 
 async def alert_callback(text):
-    await send_alert(text, dp["repo"])
+    if text is not None:
+        await send_alert(text, dp["repo"])
 
 
 async def main():
