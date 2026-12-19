@@ -1,5 +1,7 @@
 import logging
 
+logger = logging.getLogger(__name__)
+
 from src.core.value_objects.dentity import Density
 from src.core.value_objects.dentity_list import DensityList
 from src.core.value_objects.glass import Glass
@@ -42,7 +44,7 @@ class DensityDetector:
 
     #Функция взаимодействует с math_and_result, передавая ей отсортированный список какой-либо стороны. После возвращает список найденых плотностей
     async def find_densities(self, glasses: list[Glass]):
-        logging.info('Начинаю выполнять find_densities')
+        logger.info('Начинаю выполнять find_densities')
         result = []
         for glass in glasses:
             symbol = glass.symbol
@@ -80,7 +82,5 @@ class DensityDetector:
             ) or density_list == []:
         
                 result.append(density_list)
-
-        logging.info(result)
 
         return result

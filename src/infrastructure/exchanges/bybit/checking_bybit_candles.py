@@ -1,6 +1,8 @@
 import asyncio
 import logging
 
+logger = logging.getLogger(__name__)
+
 PERCENT_FOR_ALERT_1M = 2.0
 PERCENT_FOR_ALERT_5M = 4.5
 
@@ -14,9 +16,9 @@ class CheckingCoins_bybit:
         self.dur = dur
 
     async def checking_bybit(self, coins, on_signal):
-        logging.info("Начинаю проверять монеты bybit")
+        logger.info("Начинаю проверять монеты bybit")
         loop = asyncio.get_running_loop()
-        logging.info(f"Всего монет: {len(coins)}")
+        logger.info(f"Всего монет: {len(coins)}")
 
         check = VerificationCandles()
 

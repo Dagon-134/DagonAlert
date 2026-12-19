@@ -1,4 +1,3 @@
-import logging
 from dataclasses import asdict
 
 import pytest
@@ -48,7 +47,6 @@ async def test_isUserExist(mock_repo):
     #Проверка №2: пользователя нет в бд -> получаем None
     mock_cursor.fetchall.return_value = []
     result = await repo.isUserExist(user)
-    logging.info(result)
     assert result is None
 
 

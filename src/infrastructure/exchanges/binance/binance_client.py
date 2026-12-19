@@ -1,6 +1,8 @@
 import json
 import logging
 
+logger = logging.getLogger(__name__)
+
 import websockets
 
 from src.core.value_objects.candle import Candle
@@ -31,7 +33,7 @@ class BinanceClient:
                 message = json.dumps(subscribe_message)
                 await ws.send(message)
 
-            logging.info("отправил")
+            logger.info("отправил")
             async for message in ws:
                 message = json.loads(message)
                 if "data" not in message or "k" not in message["data"]:

@@ -1,4 +1,7 @@
 import logging
+
+logger = logging.getLogger(__name__)
+
 import os
 
 import certifi
@@ -76,7 +79,7 @@ async def main():
     dp["repo"] = Repo(connect)
     await dp["repo"].connect_db()
     ##
-    logging.info("ДОШЁЛ")
+    logger.info("ДОШЁЛ")
     ##
     get_bybit_coins = GetBYBITCoins(client_bybit)
     coins_bybit = await get_bybit_coins.get_coins_bybit()
@@ -100,7 +103,7 @@ async def main():
     ##
     dp.include_router(rt_handler)
     ##
-    logging.info("Начинаю просмотр всех монет")
+    logger.info("Начинаю просмотр всех монет")
     take_task = asyncio.gather(
         check_5m_binance.get_changes(on_signal=alert_callback),
         check_1m_binance.get_changes(on_signal=alert_callback),

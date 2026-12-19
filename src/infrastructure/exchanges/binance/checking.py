@@ -1,5 +1,7 @@
 import logging
 
+logger = logging.getLogger(__name__)
+
 from src.core.binance.signal_service import SignalService
 from src.infrastructure.exchanges.binance.binance_client import BinanceClient
 
@@ -16,7 +18,7 @@ class CheckingBinance:
             ws='wss://fstream.binance.com/market/stream',
             dur=self.dur
         )
-        logging.info(self.dur)
+        logger.info(self.dur)
 
         service = SignalService()
 
