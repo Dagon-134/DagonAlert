@@ -2,6 +2,7 @@ import logging
 
 from src.core.value_objects.coin import Coin
 
+from binance.exceptions import BinanceAPIException, BinanceRequestException
 
 class GetCoins:
     def __init__(self, client):
@@ -21,5 +22,5 @@ class GetCoins:
                 ]
                 return coins
 
-        except Exception as e:
+        except (BinanceAPIException, BinanceRequestException) as e:
             logging.error(f"exchange_information() error: {e}")

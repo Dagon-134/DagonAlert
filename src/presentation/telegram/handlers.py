@@ -251,8 +251,7 @@ async def turn_off_timer(callback: CallbackQuery, repo: Repo):
 
 @rt_handler.message(Command("get_volatility"))
 async def get_volatility(message: Message):
-
-    m = await message.answer(text="Подождите пару секунд...")
+    await message.answer(text="Подождите пару секунд...")
 
 
 ###
