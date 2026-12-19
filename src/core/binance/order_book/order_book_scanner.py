@@ -1,6 +1,8 @@
 import asyncio
 import logging
 
+logger = logging.getLogger(__name__)
+
 from src.core.value_objects.glass import Glass
 
 
@@ -27,7 +29,7 @@ class OrderBookScanner:
 
     async def scan_symbols(self, symbols):
         semaphore = asyncio.Semaphore(5)
-        logging.info('Начал scan_symbols')
+        logger.info('Начал scan_symbols')
 
         async def fetch(symbol):
             async with semaphore:

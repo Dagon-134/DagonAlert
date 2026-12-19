@@ -1,4 +1,7 @@
 import logging
+
+logger = logging.getLogger(__name__)
+
 from dataclasses import asdict
 
 from psycopg.types.json import Jsonb
@@ -23,30 +26,30 @@ class Repo:
     async def connect_db(self):
         await self.pool.open()
         await self.pool.wait()
-        logging.info("Пул базы данных успешно открыт")
+        logger.info("Пул базы данных успешно открыт")
 
     async def close_connect_db(self):
         await self.pool.close()
-        logging.info('Пул базы данных закрыт')
+        logger.info('Пул базы данных закрыт')
 
     async def get_user_id(self, user: User):
         async with self.pool.connection() as conn, conn.cursor() as cursor:
                 await cursor.execute("""SELECT user_id FROM users WHERE tg_id = %s""", (user.tg_id,))
                 user_id = await cursor.fetchall()
-                logging.info(user_id)
+                logger.info(user_id)
                 if user_id == []:
-                    logging.error(f'Пользователя {user.tg_id} : {user.name} нет в базе данных')
-                    return None
+                    logger.error(f'Пользователя {user.tg_id} : {user.name} нет в базе данных')
+                    return 
                 return user_id[0][0]
 
     async def isUserExist(self, user: User) -> bool | None:
         async with self.pool.connection() as conn, conn.cursor() as cursor:
                 await cursor.execute("""SELECT tg_id FROM users WHERE tg_id = %s""", (user.tg_id,))
                 id = await cursor.fetchall()
-                logging.info(id)
+                logger.info(id)
                 if id == []:
-                    logging.info(f'Пользователя {user.tg_id} : {user.name} нет в базе данных')
-                    return None
+                    logger.info(f'Пользователя {user.tg_id} : {user.name} нет в базе данных')
+                    return 
                 return True
 
     async def addUser(self, user: User):
@@ -89,8 +92,8 @@ class Repo:
         user_id = await self.get_user_id(user)
 
         if user_id is None:
-            logging.error('ОШИБКА: при вызове getTimerSettings не получилось найти пользователя')
-            return None
+            logger.error('ОШИБКА: при вызове getTimerSettings не получилось найти пользователя')
+            return 
         
         async with self.pool.connection() as conn, conn.cursor() as cursor:
                 await cursor.execute("""SELECT "15m_timer", "1h_timer", "4h_timer" FROM timer WHERE user_id = %s""", (user_id,))
@@ -101,21 +104,21 @@ class Repo:
         user_id = await self.get_user_id(user)
 
         if user_id is None:
-            logging.error('ОШИБКА: при вызове isTimerExists не получилось найти пользователя')
-            return None
+            logger.error('ОШИБКА: при вызове isTimerExists не получилось найти пользователя')
+            return 
         
         async with self.pool.connection() as conn, conn.cursor() as cursor:
                 await cursor.execute("""SELECT "15m_timer", "1h_timer", "4h_timer" FROM timer WHERE user_id = %s""", (user_id,))
                 is_timer_exist = await cursor.fetchall()
                 if is_timer_exist == []:
-                    return None
+                    return 
                 return True
 
     async def addTimer(self, user: User, timer: Timer | list[Timer]):
         user_id = await self.get_user_id(user)
 
         if user_id is None:
-            logging.error('ОШИБКА: при вызове addTimer не получилось найти пользователя')
+            logger.error('ОШИБКА: при вызове addTimer не получилось найти пользователя')
             return 
         async with self.pool.connection() as conn, conn.cursor() as cursor:
                 await cursor.execute("""INSERT INTO timer(user_id, "15m_timer", "1h_timer", "4h_timer") VALUES(%s, %s, %s, %s)""", 
@@ -125,8 +128,8 @@ class Repo:
         user_id = await self.get_user_id(user)
 
         if user_id is None:
-            logging.error('ОШИБКА: при вызове addForexSettings не получилось найти пользователя')
-            return None
+            logger.error('ОШИБКА: при вызове addForexSettings не получилось найти пользователя')
+            return 
         async with self.pool.connection() as conn, conn.cursor() as cursor:
                 await cursor.execute("""INSERT INTO forex(user_id) VALUES(%s)""", (user_id,))
 
@@ -134,22 +137,22 @@ class Repo:
         user_id = await self.get_user_id(user)
 
         if user_id is None:
-            logging.error('ОШИБКА: при вызове isForexExists не получилось найти пользователя')
-            return None
+            logger.error('ОШИБКА: при вызове isForexExists не получилось найти пользователя')
+            return 
         
         async with self.pool.connection() as conn, conn.cursor() as cursor:
                 await cursor.execute("""SELECT binance, bybit FROM forex WHERE user_id = %s""", (user_id,))
                 answer = await cursor.fetchall()
                 if answer == []:
-                    return None
+                    return 
                 return True
 
     async def getForexSettings(self, user: User):
         user_id = await self.get_user_id(user)
 
         if user_id is None:
-            logging.error('ОШИБКА: при вызове getForexSettings не получилось найти пользователя')
-            return None
+            logger.error('ОШИБКА: при вызове getForexSettings не получилось найти пользователя')
+            return 
         
         async with self.pool.connection() as conn, conn.cursor() as cursor:
                 await cursor.execute("""SELECT binance, bybit FROM forex WHERE user_id = %s""", (user_id,))
@@ -160,8 +163,8 @@ class Repo:
         user_id = await self.get_user_id(user)
 
         if user_id is None:
-            logging.error('ОШИБКА: при вызове isTimerExists не получилось найти пользователя')
-            return None
+            logger.error('ОШИБКА: при вызове isTimerExists не получилось найти пользователя')
+            return 
 
         column = "binance" if forex == "Binance" else "bybit"
         

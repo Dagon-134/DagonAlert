@@ -1,6 +1,8 @@
 import asyncio
 import logging
 
+logger = logging.getLogger(__name__)
+
 from aiogram import Bot, F, Router
 from aiogram.enums import ChatAction
 from aiogram.filters import Command, CommandStart
@@ -42,14 +44,14 @@ async def send_to_user(user_id, is_binance, alert, repo: Repo):
     isSettings = await repo.getForexSettings(user_id)
 
     if is_binance:
-        logging.info('binance')
+        logger.info('binance')
         if isSettings[0][0]:
-            logging.info(f"алерт:{alert} айди: {user_id}")
+            logger.info(f"алерт:{alert} айди: {user_id}")
             await bot.send_message(chat_id=user_id, text=alert)
     else:
-        logging.info('bybit')
+        logger.info('bybit')
         if isSettings[0][1]:
-            logging.info(f"алерт:{alert} айди: {user_id}")
+            logger.info(f"алерт:{alert} айди: {user_id}")
             await bot.send_message(chat_id=user_id, text=alert)
 
 
@@ -57,7 +59,7 @@ async def send_to_user(user_id, is_binance, alert, repo: Repo):
 async def send_alert(alert, repo: Repo):
     list_of_tgid = await repo.getTgId()
     is_binance = 'BINANCE' in alert[:10]
-    logging.info('начинаю отправку')
+    logger.info('начинаю отправку')
     await asyncio.gather(
         *(send_to_user(user_id, is_binance, alert, repo) for user_id in list_of_tgid)
     )
@@ -83,21 +85,21 @@ async def stast_bot(message: Message, repo: Repo):
             tg_id=tg_id,
             name=name
         )
-        logging.info('начинаю проверять наличие пользователя')
+        logger.info('начинаю проверять наличие пользователя')
         isUser = await repo.isUserExist(user)
         if isUser is None:
-            logging.info('пользователя не нашёл, начинаю загружать его в бд')
+            logger.info('пользователя не нашёл, начинаю загружать его в бд')
             await repo.addUser(user)
         isTimer = await repo.isTimerExists(user)
         timer_15m = Timer(timer='15m', isTimer=False, token='')
         timer_1h = Timer(timer='1h', isTimer=False, token='')
         timer_4h = Timer(timer='4h', isTimer=False, token='')
         if isTimer is None:
-            logging.info(f'не нашёл timer у пользователя {name}:{tg_id}')
+            logger.info(f'не нашёл timer у пользователя {name}:{tg_id}')
             await repo.addTimer(user, [timer_15m, timer_1h, timer_4h])
         isForex = await repo.isForexExists(user)
         if isForex is None:
-            logging.info(f'не нашёл forex у пользователя {name}:{tg_id}')
+            logger.info(f'не нашёл forex у пользователя {name}:{tg_id}')
             await repo.addForexSettings(user)
 
 # Меню
@@ -149,10 +151,10 @@ async def forex_settings2(callback: CallbackQuery, repo: Repo):
         tg_id=tg_id,
         name=name
     )
-    logging.info('начинаю чекать изменения')
+    logger.info('начинаю чекать изменения')
     settings = await repo.getForexSettings(user)
     forex = callback.data.split(":")[1]
-    logging.info(forex)
+    logger.info(forex)
     new_cust: bool
     if forex == 'Binance':
         new_cust = not settings[0][0]
@@ -190,7 +192,7 @@ async def timer(callback: CallbackQuery, repo: Repo):
     isTimer = await repo.isTimerExists(user)
     timer = await repo.getTimerSettings(user)
     if isTimer is None:
-        logging.info(f'timer н пользователя {name} : {tg_id} не существует')
+        logger.info(f'timer н пользователя {name} : {tg_id} не существует')
     await callback.message.edit_text(text="⏰Что выберите?", 
                                      reply_markup=settings_timer(
                                          timer[0]['isTimer'], timer[1]['isTimer'], timer[2]['isTimer'], user
@@ -210,8 +212,6 @@ async def turn_on_timer(callback: CallbackQuery, repo: Repo, sched: SchedulerStu
     )
     timer = callback.data.split(":")[1]
     timer_settings = await repo.getTimerSettings(user)
-    logging.info(timer)
-    logging.info(timer_settings)
     for t in timer_settings:
         if t['timer'] == timer:
             if t['isTimer'] is True:
@@ -289,4 +289,4 @@ async def scan_order_books(
 
 @rt_handler.message(F.sticker)
 async def get_sticker(message: Message):
-    logging.info(message.sticker.file_id)
+    logger.info(message.sticker.file_id)

@@ -1,8 +1,8 @@
 import logging
 
-from src.core.value_objects.coin import Coin
-
 from binance.exceptions import BinanceAPIException, BinanceRequestException
+
+from src.core.value_objects.coin import Coin
 
 class GetCoins:
     def __init__(self, client):
