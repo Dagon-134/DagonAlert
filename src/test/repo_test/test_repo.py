@@ -10,7 +10,7 @@ from src.infrastructure.db.entities.user import User
 ### Проверка на получения user-id пользователя
 @pytest.mark.asyncio
 async def test_get_user_id(mock_repo):
-    repo, mock_pool, mock_connection, mock_cursor = mock_repo
+    repo, _, mock_cursor = mock_repo
 
     user = User(tg_id=123456, name="Dagon")
 
@@ -32,7 +32,7 @@ async def test_get_user_id(mock_repo):
 @pytest.mark.asyncio
 ### Проверка на наличие пользователя в бд
 async def test_isUserExist(mock_repo):
-    repo, mock_pool, mock_connection, mock_cursor = mock_repo
+    repo, _, mock_cursor = mock_repo
 
     user = User(tg_id=123444, name='heideshu')
 
@@ -55,7 +55,7 @@ async def test_isUserExist(mock_repo):
 ### ПРоверка на добавление пользователя в бд
 @pytest.mark.asyncio
 async def test_addUser(mock_repo):
-    repo, mock_pool, mock_connection, mock_cursor = mock_repo
+    repo, _, mock_cursor = mock_repo
 
     #Тест на добавление пользователя в бд
     user = User(tg_id=123456, name="Dagon")
@@ -69,7 +69,7 @@ async def test_addUser(mock_repo):
 ### Проверка изменения настроек таймера в бд
 @pytest.mark.asyncio
 async def test_changeTimerSettings(mock_repo, mocker):
-    repo, mock_pool, mock_connection, mock_cursor = mock_repo
+    repo, _, mock_cursor = mock_repo
 
     mocker.patch.object(
         repo,
@@ -110,7 +110,7 @@ async def test_changeTimerSettings(mock_repo, mocker):
 ### Проверка на получепние настроек таймера на данный момент в бд
 @pytest.mark.asyncio
 async def test_getTimerSettings(mock_repo, mocker):
-    repo, mock_pool, mock_connection, mock_cursor = mock_repo
+    repo, _, mock_cursor = mock_repo
 
     mocker.patch.object(
         repo,
@@ -138,7 +138,7 @@ async def test_getTimerSettings(mock_repo, mocker):
 ### Проверка на наличие настроек в бд
 @pytest.mark.asyncio
 async def test_isTimerExists(mock_repo, mocker):
-    repo, mock_pool, mock_connection, mock_cursor = mock_repo
+    repo, _, mock_cursor = mock_repo
 
     mocker.patch.object(
         repo,
@@ -167,7 +167,7 @@ async def test_isTimerExists(mock_repo, mocker):
 ### Проверка на добавление настроек таймера в бд
 @pytest.mark.asyncio
 async def test_addTimer(mock_repo, mocker):
-    repo, mock_pool, mock_connection, mock_cursor = mock_repo
+    repo, _, mock_cursor = mock_repo
 
     mocker.patch.object(
         repo,
@@ -199,7 +199,7 @@ async def test_addTimer(mock_repo, mocker):
 ### Проверка на добавление настроек(default) бирж в бд
 @pytest.mark.asyncio
 async def test_addForexSettings(mock_repo, mocker):
-    repo, mock_pool, mock_connection, mock_cursor = mock_repo
+    repo, _, mock_cursor = mock_repo
 
     mocker.patch.object(
         repo,
@@ -217,7 +217,7 @@ async def test_addForexSettings(mock_repo, mocker):
 ### Провекрка есть ли настройка бирж в бд
 @pytest.mark.asyncio
 async def test_isForexExists(mock_repo, mocker):
-    repo, mock_pool, mock_connection, mock_cursor = mock_repo
+    repo, _, mock_cursor = mock_repo
 
     mocker.patch.object(
         repo,
@@ -243,7 +243,7 @@ async def test_isForexExists(mock_repo, mocker):
 ### Проврка получения настроек бирж на данный момент в бд
 @pytest.mark.asyncio
 async def test_getForexSettings(mock_repo, mocker):
-    repo, mock_pool, mock_connection, mock_cursor = mock_repo
+    repo, _, mock_cursor = mock_repo
 
     mocker.patch.object(
         repo,
@@ -263,7 +263,7 @@ async def test_getForexSettings(mock_repo, mocker):
 ### Проверка на изменение настроек бирж в бд
 @pytest.mark.asyncio
 async def test_changeForexSettings(mock_repo, mocker):
-    repo, mock_pool, mock_connection, mock_cursor = mock_repo
+    repo, _, mock_cursor = mock_repo
 
     mocker.patch.object(
         repo,

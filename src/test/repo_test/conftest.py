@@ -43,6 +43,6 @@ def mock_repo(mocker):
 
     repo = Repo("fake_connection")
 
-    return repo, mock_pool, mock_connection, mock_cursor
+    return repo, mock_connection, mock_cursor
 
 
