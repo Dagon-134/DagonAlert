@@ -74,6 +74,7 @@ async def main():
     ##
     connect = os.getenv("TABLE")
     dp["repo"] = Repo(connect)
+    await dp["repo"].connect_db()
     ##
     logging.info("ДОШЁЛ")
     ##
@@ -117,6 +118,11 @@ async def main():
             await take_task
         except asyncio.CancelledError:
             pass
+
+        scheduler.shutdown(wait=False)
+
+        await dp["repo"].close()
+        await bot.session.close()
 
 
 asyncio.run(main())

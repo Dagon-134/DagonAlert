@@ -49,16 +49,20 @@ class DensityDetector:
             bids = glass.bids
             asks = glass.asks
             densities = []
+            sorted_list_bids = []
+            sorted_list_asks = []
 
             #Сортировка для bid
-            sorted_list_bids = sorted(
-                bids, reverse=True, key=lambda level: float(level[0])
-            )
+            if bids is not None:
+                sorted_list_bids = sorted(
+                    bids, reverse=True, key=lambda level: float(level[0])
+                )
 
             #Сортировка для ask
-            sorted_list_asks = sorted(
-                asks, key=lambda level: float(level[0])
-            )
+            if asks is not None:
+                sorted_list_asks = sorted(
+                    asks, key=lambda level: float(level[0])
+                )
 
             densities = [
                 self.math_and_result(sorted_list_bids) +
@@ -76,5 +80,7 @@ class DensityDetector:
             ) or density_list == []:
         
                 result.append(density_list)
+
+        logging.info(result)
 
         return result

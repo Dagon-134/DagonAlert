@@ -2,6 +2,7 @@ import logging
 from dataclasses import asdict
 
 import psycopg
+from psycopg_pool import AsyncConnectionPool
 from psycopg.types.json import Jsonb
 
 from src.infrastructure.db.entities.timer import Timer
@@ -9,138 +10,175 @@ from src.infrastructure.db.entities.user import User
 
 
 class Repo:
-    def __init__(self, connect):
-        if connect is None:
+    def __init__(self, connect: str):
+        if not connect:
             raise ValueError("Переменная окружения TABLE не задана!")
-        self.connect = psycopg.connect(connect)
+        self.pool = AsyncConnectionPool(
+            conninfo=connect,
+            min_size=1,
+            max_size=10,
+            open=False
+        )
 
-    def get_user_id(self, user: User | int):
-        with self.connect.cursor() as cursor:
-            try:
-                if isinstance(user, int):
-                    cursor.execute("""SELECT user_id FROM users WHERE tg_id = %s""", (user,))
-                    user_id = cursor.fetchall()
-                    if user_id[0] is None:
-                        return None
-                    return user_id[0][0]
-                cursor.execute("""SELECT user_id FROM users WHERE tg_id = %s""", (user.tg_id,))
-                user_id = cursor.fetchall()
+
+    async def connect_db(self):
+        await self.pool.open()
+        await self.pool.wait()
+        logging.info("Пул базы данных успешно открыт")
+
+    async def close_connect_db(self):
+        await self.pool.close()
+        logging.info('Пул базы данных закрыт')
+
+    async def get_user_id(self, user: User):
+        async with self.pool.connection() as conn:
+            async with conn.cursor() as cursor:
+                await cursor.execute("""SELECT user_id FROM users WHERE tg_id = %s""", (user.tg_id,))
+                user_id = await cursor.fetchall()
                 logging.info(user_id)
-                if user_id[0] is None:
+                if user_id == []:
+                    logging.error(f'Пользователя {user.tg_id} : {user.name} нет в базе данных')
                     return None
                 return user_id[0][0]
-            except IndexError:
-                logging.error(f'ОШИБКА в get_user_id, не получилось найти пользователя с {user.tg_id}')
-                return None
 
-    def isUserExist(self, user: User) -> bool | None:
-        with self.connect.cursor() as cursor:
-            cursor.execute("""SELECT tg_id FROM users WHERE tg_id = %s""", (user.tg_id,))
-            id = cursor.fetchall()
-            logging.info(id)
-            if id == []:
-                return None
-            return True
+    async def isUserExist(self, user: User) -> bool | None:
+        async with self.pool.connection() as conn:
+            async with conn.cursor() as cursor:
+                await cursor.execute("""SELECT tg_id FROM users WHERE tg_id = %s""", (user.tg_id,))
+                id = await cursor.fetchall()
+                logging.info(id)
+                if id == []:
+                    logging.info(f'Пользователя {user.tg_id} : {user.name} нет в базе данных')
+                    return None
+                return True
 
-    def addUser(self, user: User):
-        with self.connect.cursor() as cursor:
-            cursor.execute("""INSERT INTO users(tg_id, user_name) VALUES(%s, %s)""", (user.tg_id, user.name))
-            self.connect.commit()
+    async def addUser(self, user: User):
+        async with self.pool.connection() as conn:
+            async with conn.cursor() as cursor:
+                await cursor.execute("""INSERT INTO users(tg_id, user_name) VALUES(%s, %s)""", (user.tg_id, user.name))
 
-    def getTgId(self):
-        with self.connect.cursor() as cursor:
-            try:
-                cursor.execute("""SELECT tg_id FROM users""")
-                tg_id_all_users = cursor.fetchall()
+
+    async def getTgId(self):
+        async with self.pool.connection() as conn:
+            async with conn.cursor() as cursor:
+                await cursor.execute("""SELECT tg_id FROM users""")
+                tg_id_all_users = await cursor.fetchall()
                 list_og_tgid = []
                 for i in tg_id_all_users:
-                    list_og_tgid.append(i[0])
+                    await list_og_tgid.append(i[0])
                 return list_og_tgid
-            except IndexError:
-                logging.error('ОШИБКА в getTgId, Список пользоваетлей пуст!')
-                return
 
-    def changeTimerSettings(self, timer, user: User):
-        with self.connect.cursor() as cursor:
-            user_id = self.get_user_id(user)
-            if timer['timer'] == "15m":
-                cursor.execute(
-                    """UPDATE timer SET "15m_timer" = %s WHERE user_id = %s""",
+    async def changeTimerSettings(self, timer, user: User):
+        user_id = await self.get_user_id(user)
+
+        if user_id is None:
+            return
+
+        columns = {
+            "15m": '"15m_timer"',
+            "1h": '"1h_timer"',
+            "4h": '"4h_timer"'
+        }
+
+        column = columns.get(timer["timer"])
+
+        if column is None:
+            return
+        async with self.pool.connection() as conn:
+            async with conn.cursor() as cursor:
+                await cursor.execute(
+                    f"UPDATE timer SET {column} = %s WHERE user_id = %s",
                     (Jsonb(timer), user_id),
                 )
-                self.connect.commit()
-            if timer['timer'] == "1h":
-                cursor.execute(
-                    """UPDATE timer SET "1h_timer" = %s WHERE user_id = %s""",
-                    (Jsonb(timer), user_id),
-                )
-                self.connect.commit()
-            if timer['timer'] == "4h":
-                cursor.execute(
-                    """UPDATE timer SET "4h_timer" = %s WHERE user_id = %s""",
-                    (Jsonb(timer), user_id),
-                )
-                self.connect.commit()
 
-    def getTimerSettings(self, user: User):
-        with self.connect.cursor() as cursor:
-            user_id = self.get_user_id(user)
-            cursor.execute("""SELECT "15m_timer", "1h_timer", "4h_timer" FROM timer WHERE user_id = %s""", (user_id,))
-            results = cursor.fetchall()
-            return results[0]
+    async def getTimerSettings(self, user: User):
+        user_id = await self.get_user_id(user)
 
-    def isTimerExists(self, user: User) -> bool | None:
-        with self.connect.cursor() as cursor:
-            try:
-                user_id = self.get_user_id(user)
-                cursor.execute("""SELECT "15m_timer", "1h_timer", "4h_timer" FROM timer WHERE user_id = %s""", (user_id,))
-                is_timer_exist = cursor.fetchall()
+        if user_id is None:
+            logging.error('ОШИБКА: при вызове getTimerSettings не получилось найти пользователя')
+            return None
+        
+        async with self.pool.connection() as conn:
+            async with conn.cursor() as cursor:
+                await cursor.execute("""SELECT "15m_timer", "1h_timer", "4h_timer" FROM timer WHERE user_id = %s""", (user_id,))
+                results = await cursor.fetchall()
+                return results[0]
+
+    async def isTimerExists(self, user: User) -> bool | None:
+        user_id = await self.get_user_id(user)
+
+        if user_id is None:
+            logging.error('ОШИБКА: при вызове isTimerExists не получилось найти пользователя')
+            return None
+        
+        async with self.pool.connection() as conn:
+            async with conn.cursor() as cursor:
+                await cursor.execute("""SELECT "15m_timer", "1h_timer", "4h_timer" FROM timer WHERE user_id = %s""", (user_id,))
+                is_timer_exist = await cursor.fetchall()
                 if is_timer_exist == []:
                     return None
                 return True
-            except IndexError:
-                logging.error(f'ОШИБКА в isTimerExists, список таймеров выводит: {is_timer_exist}')
 
-    def addTimer(self, user: User, timer: Timer | list[Timer]):
-        with self.connect.cursor() as cursor:
-            user_id = self.get_user_id(user)
-            cursor.execute("""INSERT INTO timer(user_id, "15m_timer", "1h_timer", "4h_timer") VALUES(%s, %s, %s, %s)""", 
-                            (user_id, Jsonb(asdict(timer[0])), Jsonb(asdict(timer[1])), Jsonb(asdict(timer[2]))))
-            self.connect.commit()
+    async def addTimer(self, user: User, timer: Timer | list[Timer]):
+        user_id = await self.get_user_id(user)
 
-    def addForexSettings(self, user: User):
-        with self.connect.cursor() as cursor:
-            user_id = self.get_user_id(user)
-            cursor.execute("""INSERT INTO forex(user_id) VALUES(%s)""", (user_id,))
-            self.connect.commit()
+        if user_id is None:
+            logging.error('ОШИБКА: при вызове addTimer не получилось найти пользователя')
+            return None
+        async with self.pool.connection() as conn:
+            async with conn.cursor() as cursor:
+                await cursor.execute("""INSERT INTO timer(user_id, "15m_timer", "1h_timer", "4h_timer") VALUES(%s, %s, %s, %s)""", 
+                                (user_id, Jsonb(asdict(timer[0])), Jsonb(asdict(timer[1])), Jsonb(asdict(timer[2]))))
 
-    def isForexExists(self, user: User) -> bool | None:
-        with self.connect.cursor() as cursor:
-            try:
-                user_id = self.get_user_id(user)
-                cursor.execute("""SELECT binance, bybit FROM forex WHERE user_id = %s""", (user_id,))
-                answer = cursor.fetchall()
+    async def addForexSettings(self, user: User):
+        user_id = await self.get_user_id(user)
+
+        if user_id is None:
+            logging.error('ОШИБКА: при вызове addForexSettings не получилось найти пользователя')
+            return None
+        async with self.pool.connection() as conn:
+            async with conn.cursor() as cursor:
+                await cursor.execute("""INSERT INTO forex(user_id) VALUES(%s)""", (user_id,))
+
+    async def isForexExists(self, user: User) -> bool | None:
+        user_id = await self.get_user_id(user)
+
+        if user_id is None:
+            logging.error('ОШИБКА: при вызове isForexExists не получилось найти пользователя')
+            return None
+        
+        async with self.pool.connection() as conn:
+            async with conn.cursor() as cursor:
+                await cursor.execute("""SELECT binance, bybit FROM forex WHERE user_id = %s""", (user_id,))
+                answer = await cursor.fetchall()
                 if answer == []:
                     return None
                 return True
-            except IndexError:
-                logging.error(f'ОШИБКА в isForexExist, answer выводит: {answer}')
-                return None
 
-    def getForexSettings(self, user: User | int):
-        with self.connect.cursor() as cursor:
-            user_id = self.get_user_id(user)
-            cursor.execute("""SELECT binance, bybit FROM forex WHERE user_id = %s""", (user_id,))
-            answer = cursor.fetchall()
-            return answer
+    async def getForexSettings(self, user: User):
+        user_id = await self.get_user_id(user)
 
-    def changeForexSettings(self, user: User, new_cust, forex):
-        with self.connect.cursor() as cursor:
-            user_id = self.get_user_id(user)
-            logging.info('Начинаю менять настройку бирж')
-            if forex == 'Binance':
-                cursor.execute("""UPDATE forex SET binance = %s WHERE user_id = %s""", (new_cust, user_id))
-                self.connect.commit()
-            else:
-                cursor.execute("""UPDATE forex SET bybit = %s WHERE user_id = %s""", (new_cust, user_id))
-                self.connect.commit()
+        if user_id is None:
+            logging.error('ОШИБКА: при вызове getForexSettings не получилось найти пользователя')
+            return None
+        
+        async with self.pool.connection() as conn:
+            async with conn.cursor() as cursor:
+                await cursor.execute("""SELECT binance, bybit FROM forex WHERE user_id = %s""", (user_id,))
+                answer = await cursor.fetchall()
+                return answer
+
+    async def changeForexSettings(self, user: User, new_cust, forex):
+        user_id = await self.get_user_id(user)
+
+        if user_id is None:
+            logging.error('ОШИБКА: при вызове isTimerExists не получилось найти пользователя')
+            return None
+
+        column = "binance" if forex == "Binance" else "bybit"
+        
+        async with self.pool.connection() as conn:
+            async with conn.cursor() as cursor:
+                await cursor.execute(f"UPDATE forex SET {column} = %s WHERE user_id = %s", (new_cust, user_id))
+
+
