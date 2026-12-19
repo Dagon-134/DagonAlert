@@ -7,22 +7,37 @@ jobs:
     runs-on: ubuntu-latest
     steps: 
       - uses: actions/checkout@v7
+
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13' 
+          cache: pip
       - name: installing ruff
-        run: pip install ruff
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ruff
+
       - name: checking
-        run: ruff check .
+        run: python -m ruff check .
+
+      - name: Check formatting
+        run: python -m ruff format --check .
+
   test:
     needs: lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13' 
+          cache: pip
+
       - name: install dependencies
-        run: pip install -r requirements.txt
-      - name: tests
-        run: pytest -v
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Run tests
+        run: python -m pytest -v
