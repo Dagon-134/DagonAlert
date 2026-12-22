@@ -3,7 +3,6 @@ from dataclasses import dataclass
 
 @dataclass
 class Candle:
-
     symbol: str
     interval: str
     open: float
@@ -13,8 +12,4 @@ class Candle:
 
     def __post_init__(self):
         if self.confirm is False:
-            raise ValueError(
-                ''
-            ) 
-
-    
+            raise ValueError("Свеча не закрыта")

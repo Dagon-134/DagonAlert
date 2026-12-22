@@ -19,17 +19,13 @@ class OrderBookScanner:
         bids = data.bids
         asks = data.asks
 
-        glass = Glass(
-            symbol=symbol,
-            bids=bids,
-            asks=asks
-        )
+        glass = Glass(symbol=symbol, bids=bids, asks=asks)
 
         return glass
 
     async def scan_symbols(self, symbols):
         semaphore = asyncio.Semaphore(5)
-        logger.info('Начал scan_symbols')
+        logger.info("Начал scan_symbols")
 
         async def fetch(symbol):
             async with semaphore:

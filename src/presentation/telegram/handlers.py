@@ -44,12 +44,12 @@ async def send_to_user(user_id, is_binance, alert, repo: Repo):
     isSettings = await repo.getForexSettings(user_id)
 
     if is_binance:
-        logger.info('binance')
+        logger.info("binance")
         if isSettings[0][0]:
             logger.info(f"алерт:{alert} айди: {user_id}")
             await bot.send_message(chat_id=user_id, text=alert)
     else:
-        logger.info('bybit')
+        logger.info("bybit")
         if isSettings[0][1]:
             logger.info(f"алерт:{alert} айди: {user_id}")
             await bot.send_message(chat_id=user_id, text=alert)
@@ -58,8 +58,8 @@ async def send_to_user(user_id, is_binance, alert, repo: Repo):
 # Функция для отправки каких либо сообщений всем пользователям
 async def send_alert(alert, repo: Repo):
     list_of_tgid = await repo.getTgId()
-    is_binance = 'BINANCE' in alert[:10]
-    logger.info('начинаю отправку')
+    is_binance = "BINANCE" in alert[:10]
+    logger.info("начинаю отправку")
     await asyncio.gather(
         *(send_to_user(user_id, is_binance, alert, repo) for user_id in list_of_tgid)
     )
@@ -74,33 +74,31 @@ async def send_timer(tg_id, text):
 async def stast_bot(message: Message, repo: Repo):
     if message.from_user is not None:
         await message.answer_sticker(
-        sticker="CAACAgEAAxkBAAIGzmsZjCZyJtKk1a0un91-FOMSjc1IAAJvAQACMfsxRRTVoO3cSQRtPQQ"
+            sticker="CAACAgEAAxkBAAIGzmsZjCZyJtKk1a0un91-FOMSjc1IAAJvAQACMfsxRRTVoO3cSQRtPQQ"
         )
         await message.answer(
             text=f"👋Привет, {message.from_user.first_name}!\n\nРад видеть вас в DagonAlert!\n\n🔵DagonAlert - это TgBot для мониторинга рынка, здесь вы сможите абсолютно бесплатно узнавать о листингах монет, о резком изменение цены монеты, о наличие повышенной волотильности какой-либо монеты.",
         )
         tg_id = message.from_user.id
-        name =message.from_user.first_name
-        user = User(
-            tg_id=tg_id,
-            name=name
-        )
-        logger.info('начинаю проверять наличие пользователя')
+        name = message.from_user.first_name
+        user = User(tg_id=tg_id, name=name)
+        logger.info("начинаю проверять наличие пользователя")
         isUser = await repo.isUserExist(user)
         if isUser is None:
-            logger.info('пользователя не нашёл, начинаю загружать его в бд')
+            logger.info("пользователя не нашёл, начинаю загружать его в бд")
             await repo.addUser(user)
         isTimer = await repo.isTimerExists(user)
-        timer_15m = Timer(timer='15m', isTimer=False, token='')
-        timer_1h = Timer(timer='1h', isTimer=False, token='')
-        timer_4h = Timer(timer='4h', isTimer=False, token='')
+        timer_15m = Timer(timer="15m", isTimer=False, token="")
+        timer_1h = Timer(timer="1h", isTimer=False, token="")
+        timer_4h = Timer(timer="4h", isTimer=False, token="")
         if isTimer is None:
-            logger.info(f'не нашёл timer у пользователя {name}:{tg_id}')
+            logger.info(f"не нашёл timer у пользователя {name}:{tg_id}")
             await repo.addTimer(user, [timer_15m, timer_1h, timer_4h])
         isForex = await repo.isForexExists(user)
         if isForex is None:
-            logger.info(f'не нашёл forex у пользователя {name}:{tg_id}')
+            logger.info(f"не нашёл forex у пользователя {name}:{tg_id}")
             await repo.addForexSettings(user)
+
 
 # Меню
 @rt_handler.message(Command("menu"))
@@ -117,121 +115,120 @@ async def instructions(message: Message):
     await message.answer(text="Интсрукция")
 
 
-
-#Настройка DagonAlert
+# Настройка DagonAlert
 @rt_handler.message(F.text == "⚙️Настроить DagonAlert")
 async def settings(message: Message):
-    await message.answer(text='Вы находитесь в настройках.\nВыберите параметр, который хотите поменять:',
-                         reply_markup=settings_menu())
+    await message.answer(
+        text="Вы находитесь в настройках.\nВыберите параметр, который хотите поменять:",
+        reply_markup=settings_menu(),
+    )
 
 
-#Настройки -> Биржи
+# Настройки -> Биржи
 @rt_handler.callback_query(F.data == "forex_settings")
 async def forex_settings1(callback: CallbackQuery, repo: Repo):
     name = callback.from_user.first_name
     tg_id = callback.from_user.id
-    user = User(
-        tg_id=tg_id,
-        name=name
-    )
+    user = User(tg_id=tg_id, name=name)
     settings = await repo.getForexSettings(user)
     await callback.message.edit_text(
         text="Нынешняя настройка.\nДля того, чтобы поменять нажмите на биржу.",
-        reply_markup=settings_forex(user, settings[0][1], settings[0][0])
+        reply_markup=settings_forex(user, settings[0][1], settings[0][0]),
     )
-    
+
     await callback.answer()
-    
-#Биржи
-@rt_handler.callback_query(F.data.startswith('toggle:'))
+
+
+# Биржи
+@rt_handler.callback_query(F.data.startswith("toggle:"))
 async def forex_settings2(callback: CallbackQuery, repo: Repo):
     name = callback.from_user.first_name
     tg_id = callback.from_user.id
-    user = User(
-        tg_id=tg_id,
-        name=name
-    )
-    logger.info('начинаю чекать изменения')
+    user = User(tg_id=tg_id, name=name)
+    logger.info("начинаю чекать изменения")
     settings = await repo.getForexSettings(user)
     forex = callback.data.split(":")[1]
     logger.info(forex)
     new_cust: bool
-    if forex == 'Binance':
+    if forex == "Binance":
         new_cust = not settings[0][0]
         await repo.changeForexSettings(user, new_cust, forex)
     else:
         new_cust = not settings[0][1]
         await repo.changeForexSettings(user, new_cust, forex)
 
-    settings = await repo.getForexSettings(user) 
+    settings = await repo.getForexSettings(user)
 
-    await callback.message.edit_reply_markup(reply_markup=settings_forex(user, settings[0][1], settings[0][0]))
-
-#Выход из натсройки бирж
-@rt_handler.callback_query(F.data == 'exit')
-async def exit_forex_settings(callback: CallbackQuery):
-    main_menu_text = 'Вы находитесь в настройках.\nВыберите параметр, который хотите поменять:'
-    main_menu_markup = settings_menu() 
-    
-    await callback.message.edit_text(
-        text=main_menu_text,
-        reply_markup=main_menu_markup
+    await callback.message.edit_reply_markup(
+        reply_markup=settings_forex(user, settings[0][1], settings[0][0])
     )
+
+
+# Выход из натсройки бирж
+@rt_handler.callback_query(F.data == "exit")
+async def exit_forex_settings(callback: CallbackQuery):
+    main_menu_text = (
+        "Вы находитесь в настройках.\nВыберите параметр, который хотите поменять:"
+    )
+    main_menu_markup = settings_menu()
+
+    await callback.message.edit_text(text=main_menu_text, reply_markup=main_menu_markup)
     await callback.answer()
 
 
-#Настройки -> Таймер
+# Настройки -> Таймер
 @rt_handler.callback_query(F.data == "timer")
 async def timer(callback: CallbackQuery, repo: Repo):
     tg_id = callback.from_user.id
-    name =callback.from_user.first_name
-    user = User(
-        tg_id=tg_id,
-        name=name
-    )
+    name = callback.from_user.first_name
+    user = User(tg_id=tg_id, name=name)
     isTimer = await repo.isTimerExists(user)
     timer = await repo.getTimerSettings(user)
     if isTimer is None:
-        logger.info(f'timer н пользователя {name} : {tg_id} не существует')
-    await callback.message.edit_text(text="⏰Что выберите?", 
-                                     reply_markup=settings_timer(
-                                         timer[0]['isTimer'], timer[1]['isTimer'], timer[2]['isTimer'], user
-                                         ))
+        logger.info(f"timer н пользователя {name} : {tg_id} не существует")
+    await callback.message.edit_text(
+        text="⏰Что выберите?",
+        reply_markup=settings_timer(
+            timer[0]["isTimer"], timer[1]["isTimer"], timer[2]["isTimer"], user
+        ),
+    )
 
 
-@rt_handler.callback_query(F.data.startswith('timer:'))
+@rt_handler.callback_query(F.data.startswith("timer:"))
 async def turn_on_timer(callback: CallbackQuery, repo: Repo, sched: SchedulerStuff):
     await callback.answer(
         text="Таймер успешно подключён.\n\nЕсли хотите отключить зайдите обратно в Таймер и там отключите"
     )
     tg_id = callback.from_user.id
     name = callback.from_user.first_name
-    user = User(
-            tg_id=tg_id,
-            name=name
-    )
+    user = User(tg_id=tg_id, name=name)
     timer = callback.data.split(":")[1]
     timer_settings = await repo.getTimerSettings(user)
     for t in timer_settings:
-        if t['timer'] == timer:
-            if t['isTimer'] is True:
-                sched.remove_job(t['token'])
-                new_cust = {'timer': timer,
-                            'token': '',
-                            'isTimer': not t['isTimer']}
+        if t["timer"] == timer:
+            if t["isTimer"] is True:
+                sched.remove_job(t["token"])
+                new_cust = {"timer": timer, "token": "", "isTimer": not t["isTimer"]}
                 await repo.changeTimerSettings(new_cust, user)
             else:
-                job_id = sched.add_job(t['timer'], user, send_timer=send_timer)
+                job_id = sched.add_job(t["timer"], user, send_timer=send_timer)
 
-                new_cust = {'timer': timer,
-                            'token': job_id,
-                            'isTimer': not t['isTimer']}
+                new_cust = {
+                    "timer": timer,
+                    "token": job_id,
+                    "isTimer": not t["isTimer"],
+                }
                 await repo.changeTimerSettings(new_cust, user)
 
     timer_settings = await repo.getTimerSettings(user)
-    await callback.message.edit_reply_markup(reply_markup=settings_timer(
-                                            timer_settings[0]['isTimer'], timer_settings[1]['isTimer'], timer_settings[2]['isTimer'], user
-                                            ))
+    await callback.message.edit_reply_markup(
+        reply_markup=settings_timer(
+            timer_settings[0]["isTimer"],
+            timer_settings[1]["isTimer"],
+            timer_settings[2]["isTimer"],
+            user,
+        )
+    )
 
 
 @rt_handler.callback_query(F.data == "turnOff")
@@ -240,12 +237,9 @@ async def turn_off_timer(callback: CallbackQuery, repo: Repo):
         text="Таймер успешно отключён.\n\nЕсли хотите отключить зайдите обратно в Таймер и там подключить"
     )
     tg_id = callback.from_user.id
-    name =callback.from_user.first_name
-    user = User(
-        tg_id=tg_id,
-        name=name
-    )
-    new_cust = False 
+    name = callback.from_user.first_name
+    user = User(tg_id=tg_id, name=name)
+    new_cust = False
     await repo.changeTimerImformation(new_cust, user)
 
 
@@ -266,7 +260,10 @@ async def get_top_high_low(message: Message, ticker24: Ticker24h):
 ###
 @rt_handler.message(F.text == "📡Сканировать стаканы")
 async def scan_order_books(
-    message: Message, get_binance_coins: GetCoins, scaner: OrderBookScanner, detector: DensityDetector
+    message: Message,
+    get_binance_coins: GetCoins,
+    scaner: OrderBookScanner,
+    detector: DensityDetector,
 ):
     msg = await message.answer(text="Подождите пару секунд...")
     await message.bot.send_chat_action(
@@ -278,14 +275,12 @@ async def scan_order_books(
     chunks = get_chunks(glasses)
 
     results = await asyncio.gather(
-        *[
-            detector.find_densities(chunk)
-            for chunk in list(chunks)
-        ]
+        *[detector.find_densities(chunk) for chunk in list(chunks)]
     )
     await msg.delete()
     answer = get_answer(results)
     await message.answer(answer)
+
 
 @rt_handler.message(F.sticker)
 async def get_sticker(message: Message):

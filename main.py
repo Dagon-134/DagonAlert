@@ -13,7 +13,7 @@ from binance_sdk_derivatives_trading_usds_futures.derivatives_trading_usds_futur
 )
 from dotenv import load_dotenv
 
-os.environ['SSL_CERT_FILE'] = certifi.where()
+os.environ["SSL_CERT_FILE"] = certifi.where()
 
 from pybit.unified_trading import HTTP, WebSocket
 
@@ -85,7 +85,7 @@ async def main():
     coins_bybit = await get_bybit_coins.get_coins_bybit()
     ##
     get_binance_coins = GetCoins(client_binacne)
-    dp['detector'] = DensityDetector()
+    dp["detector"] = DensityDetector()
     dp["get_binance_coins"] = GetCoins(client_binacne)
     dp["scaner"] = OrderBookScanner(client_binacne)
     dp["ticker24"] = Ticker24h(client_binacne)
@@ -108,7 +108,7 @@ async def main():
         check_5m_binance.get_changes(on_signal=alert_callback),
         check_1m_binance.get_changes(on_signal=alert_callback),
         check_5m_bybit.checking_bybit(coins_bybit, on_signal=alert_callback),
-        check_1m_bybit.checking_bybit(coins_bybit, on_signal=alert_callback)
+        check_1m_bybit.checking_bybit(coins_bybit, on_signal=alert_callback),
     )
 
     try:

@@ -9,7 +9,6 @@ from src.core.value_objects.candle import Candle
 
 
 class BinanceClient:
-
     def __init__(self, ws, dur):
         self.ws = ws
         self.dur = dur
@@ -49,6 +48,6 @@ class BinanceClient:
                         open=message["data"]["k"]["o"],
                         close=message["data"]["k"]["c"],
                         change=res,
-                        confirm=message["data"]["k"]["x"]
+                        confirm=message["data"]["k"]["x"],
                     )
                     yield candle

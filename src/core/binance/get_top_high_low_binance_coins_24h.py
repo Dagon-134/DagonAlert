@@ -1,5 +1,4 @@
 class TopHighLow:
-
     def get_top(self, tickers):
 
         top_growth = sorted(

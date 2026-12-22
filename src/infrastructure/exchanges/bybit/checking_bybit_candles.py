@@ -23,20 +23,16 @@ class CheckingCoins_bybit:
         check = VerificationCandles()
 
         def callback(message):
-            result = check.verification(
-                message,
-                self.dur
-            )
-            asyncio.run_coroutine_threadsafe(
-                    on_signal(result),
-                    loop
-                ) 
+            result = check.verification(message, self.dur)
+            asyncio.run_coroutine_threadsafe(on_signal(result), loop)
 
         coins_names = []
         for coin in coins:
             coins_names.append(coin["symbol"])
 
         for coin_name in get_chunks(coins_names):
-            self.ws.kline_stream(interval=f"{self.dur}", symbol=coin_name, callback=callback)
+            self.ws.kline_stream(
+                interval=f"{self.dur}", symbol=coin_name, callback=callback
+            )
 
         await asyncio.Event().wait()

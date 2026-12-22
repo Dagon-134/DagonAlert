@@ -9,6 +9,4 @@ class Glass:
 
     def __post_init__(self):
         if self.symbol is None:
-            raise ValueError(
-                'Нету имени монеты'
-            )
+            raise ValueError("Нету имени монеты")

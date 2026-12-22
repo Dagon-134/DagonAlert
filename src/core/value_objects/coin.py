@@ -14,5 +14,5 @@ class Coin:
             symbol=symbol.symbol,
             quote_asset=symbol.quote_asset,
             status=symbol.status,
-            contract_type=symbol.contract_type
+            contract_type=symbol.contract_type,
         )

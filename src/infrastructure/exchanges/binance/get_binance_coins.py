@@ -18,12 +18,11 @@ class GetCoins:
             response = self.client.rest_api.exchange_information()
 
             data = response.data()
-            if data.symbols is not None:
-                coins = [
-                    Coin.from_binance(coin)
-                    for coin in data.symbols
-                ]
+            if data.symbols:
+                coins = [Coin.from_binance(coin) for coin in data.symbols]
                 return coins
+            return None
 
         except (BinanceAPIException, BinanceRequestException) as e:
             logger.error(f"exchange_information() error: {e}")
+            return f"{e}"
