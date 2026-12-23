@@ -1,0 +1,41 @@
+name: ci_refactor-architecture
+on:
+  push:
+    branches: refactor/architecture
+jobs: 
+  lint: 
+    runs-on: ubuntu-latest
+    steps: 
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13' 
+          cache: pip
+      - name: installing ruff
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ruff
+
+      - name: checking
+        run: python -m ruff check .
+
+
+  tests:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13' 
+          cache: pip
+
+      - name: install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Run tests
+        run: python -m pytest -v

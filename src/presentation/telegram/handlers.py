@@ -11,13 +11,13 @@ from aiogram.types import CallbackQuery, Message
 from src.core.binance.get_answer_for_scan import get_answer
 from src.core.binance.get_top_high_low_binance_coins_24h import TopHighLow
 from src.core.binance.order_book.density_detector import DensityDetector
-from src.core.binance.order_book.order_book_scanner import OrderBookScanner
 from src.core.get_chunck import get_chunks
 from src.infrastructure.db.entities.timer import Timer
 from src.infrastructure.db.entities.user import User
 from src.infrastructure.db.sql import Repo
 from src.infrastructure.exchanges.binance.get_binance_coins import GetCoins
 from src.infrastructure.exchanges.binance.get_ticker24h import Ticker24h
+from src.infrastructure.exchanges.binance.order_book_scanner import OrderBookScanner
 from src.infrastructure.scheduler_m.add_job import SchedulerStuff
 from src.presentation.telegram.keyboards import (
     menu,

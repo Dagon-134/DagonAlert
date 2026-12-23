@@ -37,12 +37,11 @@ config = ConfigurationRestAPI(
 import asyncio
 
 from src.core.binance.order_book.density_detector import DensityDetector
-from src.core.binance.order_book.order_book_manager import OrderBookManager
-from src.core.binance.order_book.order_book_scanner import OrderBookScanner
 from src.infrastructure.db.sql import Repo
 from src.infrastructure.exchanges.binance.checking import CheckingBinance
 from src.infrastructure.exchanges.binance.get_binance_coins import GetCoins
 from src.infrastructure.exchanges.binance.get_ticker24h import Ticker24h
+from src.infrastructure.exchanges.binance.order_book_scanner import OrderBookScanner
 from src.infrastructure.exchanges.bybit.checking_bybit_candles import (
     CheckingCoins_bybit,
 )
@@ -92,8 +91,6 @@ async def main():
     dp["sched"] = SchedulerStuff(scheduler)
     scheduler.start()
     coins_binance = get_binance_coins.get_coins()
-    ##
-    dp["order_book_manager"] = OrderBookManager(client_binacne)
     ##
     check_1m_bybit = CheckingCoins_bybit(ws_1m, 1)
     check_5m_bybit = CheckingCoins_bybit(ws_5m, 5)
