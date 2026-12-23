@@ -3,9 +3,6 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-PERCENT_FOR_ALERT_1M = 2.0
-PERCENT_FOR_ALERT_5M = 4.5
-
 from src.core.bybit.verification_bybit_candles import VerificationCandles
 from src.core.get_chunck import get_chunks
 

@@ -1,7 +1,7 @@
 name: ci
 on:
   push:
-    branches: feture/test-asyncdb
+    branches: test/infrastructure-bybit
 jobs: 
   lint: 
     runs-on: ubuntu-latest
