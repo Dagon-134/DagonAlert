@@ -2,6 +2,7 @@ import logging
 
 from src.core.value_objects.density import Density
 from src.core.value_objects.density_list import DensityList
+
 from src.core.value_objects.glass import Glass
 
 logger = logging.getLogger(__name__)
