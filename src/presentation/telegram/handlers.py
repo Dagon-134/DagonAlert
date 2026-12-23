@@ -1,12 +1,12 @@
 import asyncio
 import logging
-
-logger = logging.getLogger(__name__)
+import os
 
 from aiogram import Bot, F, Router
 from aiogram.enums import ChatAction
 from aiogram.filters import Command, CommandStart
 from aiogram.types import CallbackQuery, Message
+from dotenv import load_dotenv
 
 from src.core.binance.get_answer_for_scan import get_answer
 from src.core.binance.get_top_high_low_binance_coins_24h import TopHighLow
@@ -28,11 +28,9 @@ from src.presentation.telegram.keyboards import (
 
 rt_handler = Router()
 
-import os
-
-from dotenv import load_dotenv
-
 load_dotenv()
+
+logger = logging.getLogger(__name__)
 
 bot_url = os.getenv("BOT_TOKEN")
 if bot_url is None:

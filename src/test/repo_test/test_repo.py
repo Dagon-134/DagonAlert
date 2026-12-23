@@ -143,7 +143,7 @@ async def test_isTimerExists(mock_repo, mocker):
         )
     ]
     result = await repo.isTimerExists(user)
-    assert result == True
+    assert result
     mock_cursor.execute.assert_called_once_with(
         'SELECT "15m_timer", "1h_timer", "4h_timer" FROM timer WHERE user_id = %s',
         (46,),
@@ -152,7 +152,7 @@ async def test_isTimerExists(mock_repo, mocker):
     # Проверка №2: таймера нет в бд -> получаем None
     mock_cursor.fetchall.return_value = []
     result = await repo.isTimerExists(user)
-    assert result == None
+    assert result is None
 
 
 ### Проверка на добавление настроек таймера в бд
@@ -207,7 +207,7 @@ async def test_isForexExists(mock_repo, mocker):
     # Проверка №1: настройка бирж есть в бд -> получаем True
     mock_cursor.fetchall.return_value = [(True, False)]
     result = await repo.isForexExists(user)
-    assert result == True
+    assert result
     mock_cursor.execute.assert_called_once_with(
         "SELECT binance, bybit FROM forex WHERE user_id = %s", (1,)
     )
@@ -215,7 +215,7 @@ async def test_isForexExists(mock_repo, mocker):
     # Проверка №2: настроки бирж нет в бд -> поулчаем None
     mock_cursor.fetchall.return_value = []
     result = await repo.isForexExists(user)
-    assert result == None
+    assert result is None
 
 
 ### Проврка получения настроек бирж на данный момент в бд

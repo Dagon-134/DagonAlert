@@ -1,11 +1,10 @@
 import logging
 
-logger = logging.getLogger(__name__)
-
-from src.core.value_objects.dentity import Density
-from src.core.value_objects.dentity_list import DensityList
+from src.core.value_objects.density import Density
+from src.core.value_objects.density_list import DensityList
 from src.core.value_objects.glass import Glass
 
+logger = logging.getLogger(__name__)
 
 class DensityDetector:
     # Функция проходит по одной стороне стакана(bid или ask). Проходится по каждому уровню, пытается найти большую плотность
@@ -23,20 +22,20 @@ class DensityDetector:
             first_five = [
                 float(level[0]) * float(level[1])
                 for level in sorted_list[index - 100 : index]
-            ]  # Беру первые 5 заявок снизу. Для каждой нахожу сумму в USDT
+            ]  # Беру первые 100 заявок снизу. Для каждой нахожу сумму в USDT
 
             next_five = [
                 float(level[0]) * float(level[1])
                 for level in sorted_list[index + 1 : index + 101]
-            ]  # Беру первые 5 заявок сверху. Для каждой нахожу сумму в USDT
+            ]  # Беру первые 100 заявок сверху. Для каждой нахожу сумму в USDT
 
             neighbors = (
                 first_five + next_five
-            )  # Складываю по 5 близжаших заявок с двух сторон
+            )  # Складываю по 100 близжаших заявок с двух сторон
             average = sum(neighbors) / len(neighbors)  # Нахождение среднего
             threshold = max(
                 500000.0, average * 7
-            )  # Обозначение правила: 1)Плотность должна быть не меньше 10 000 USDT; 2)Плотность должна бать в 5 раз больше чем average
+            )  # Обозначение правила: 1)Плотность должна быть не меньше 500 000 USDT; 2)Плотность должна бать в 7 раз больше чем average
 
             if (
                 count_usdt >= threshold

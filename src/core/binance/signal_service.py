@@ -25,9 +25,9 @@ class SignalService:
 
         else:
             if candle.change >= percent:
-                signal = f"🚨BINANCE:\n{candle.symbol} выросла на {candle.change:.2f}% за 5 минут\n📈Цена: {candle.close}\n"
+                signal = f"🚨BINANCE:\n{candle.symbol} выросла на {candle.change:.2f}% за 5 минут\n📈Цена: {candle.close}"
                 return signal
 
             elif candle.change <= -percent:
-                signal = f"🚨BINANCE:\n{candle.symbol} упала на {candle.change:.2f}% за 5 минут\n📉Цена: {candle.close}\n"
+                signal = f"🚨BINANCE:\n{candle.symbol} упала на {candle.change:.2f}% за 5 минут\n📉Цена: {candle.close}"
                 return signal

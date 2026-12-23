@@ -1,7 +1,4 @@
 import logging
-
-logger = logging.getLogger(__name__)
-
 from dataclasses import asdict
 
 from psycopg.types.json import Jsonb
@@ -10,6 +7,7 @@ from psycopg_pool import AsyncConnectionPool
 from src.infrastructure.db.entities.timer import Timer
 from src.infrastructure.db.entities.user import User
 
+logger = logging.getLogger(__name__)
 
 class Repo:
     def __init__(self, connect: str):

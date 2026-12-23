@@ -1,7 +1,5 @@
+import asyncio
 import logging
-
-logger = logging.getLogger(__name__)
-
 import os
 
 import certifi
@@ -12,10 +10,23 @@ from binance_sdk_derivatives_trading_usds_futures.derivatives_trading_usds_futur
     DerivativesTradingUsdsFutures,
 )
 from dotenv import load_dotenv
+from pybit.unified_trading import HTTP, WebSocket
+
+from src.core.binance.order_book.density_detector import DensityDetector
+from src.infrastructure.db.sql import Repo
+from src.infrastructure.exchanges.binance.checking import CheckingBinance
+from src.infrastructure.exchanges.binance.get_binance_coins import GetCoins
+from src.infrastructure.exchanges.binance.get_ticker24h import Ticker24h
+from src.infrastructure.exchanges.binance.order_book_scanner import OrderBookScanner
+from src.infrastructure.exchanges.bybit.checking_bybit_candles import (
+    CheckingCoins_bybit,
+)
+from src.infrastructure.exchanges.bybit.get_coins_bybit import GetBYBITCoins
+from src.infrastructure.scheduler_m.add_job import SchedulerStuff
+from src.infrastructure.scheduler_m.scheduler import scheduler
+from src.presentation.telegram.handlers import rt_handler, send_alert
 
 os.environ["SSL_CERT_FILE"] = certifi.where()
-
-from pybit.unified_trading import HTTP, WebSocket
 
 ws_1m = WebSocket(
     testnet=False,
@@ -33,24 +44,9 @@ config = ConfigurationRestAPI(
     base_path=DERIVATIVES_TRADING_USDS_FUTURES_REST_API_PROD_URL,
 )
 
-
-import asyncio
-
-from src.core.binance.order_book.density_detector import DensityDetector
-from src.infrastructure.db.sql import Repo
-from src.infrastructure.exchanges.binance.checking import CheckingBinance
-from src.infrastructure.exchanges.binance.get_binance_coins import GetCoins
-from src.infrastructure.exchanges.binance.get_ticker24h import Ticker24h
-from src.infrastructure.exchanges.binance.order_book_scanner import OrderBookScanner
-from src.infrastructure.exchanges.bybit.checking_bybit_candles import (
-    CheckingCoins_bybit,
-)
-from src.infrastructure.exchanges.bybit.get_coins_bybit import GetBYBITCoins
-from src.infrastructure.scheduler_m.add_job import SchedulerStuff
-from src.infrastructure.scheduler_m.scheduler import scheduler
-from src.presentation.telegram.handlers import rt_handler, send_alert
-
 load_dotenv()
+
+logger = logging.getLogger(__name__)
 
 bot_url = os.getenv("BOT_TOKEN")
 if bot_url is None:

@@ -1,11 +1,10 @@
 import asyncio
 import logging
 
-logger = logging.getLogger(__name__)
-
 from src.core.bybit.verification_bybit_candles import VerificationCandles
 from src.core.get_chunck import get_chunks
 
+logger = logging.getLogger(__name__)
 
 class CheckingCoins_bybit:
     def __init__(self, ws, dur):

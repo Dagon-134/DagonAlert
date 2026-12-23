@@ -1,12 +1,11 @@
 import json
 import logging
 
-logger = logging.getLogger(__name__)
-
 import websockets
 
 from src.core.value_objects.candle import Candle
 
+logger = logging.getLogger(__name__)
 
 class BinanceClient:
     def __init__(self, ws, dur):

@@ -226,3 +226,4 @@ docker-compose.yaml
 
 .vscode/
 pytest.ini
+pyproject.toml

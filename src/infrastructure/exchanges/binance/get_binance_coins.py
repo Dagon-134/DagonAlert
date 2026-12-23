@@ -1,10 +1,10 @@
 import logging
 
-logger = logging.getLogger(__name__)
-
 from binance.exceptions import BinanceAPIException, BinanceRequestException
 
 from src.core.value_objects.coin import Coin
+
+logger = logging.getLogger(__name__)
 
 
 class GetCoins:
