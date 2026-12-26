@@ -2,14 +2,13 @@ import logging
 
 from src.core.value_objects.density import Density
 from src.core.value_objects.density_list import DensityList
-
 from src.core.value_objects.glass import Glass
 
 logger = logging.getLogger(__name__)
 
 class DensityDetector:
     # Функция проходит по одной стороне стакана(bid или ask). Проходится по каждому уровню, пытается найти большую плотность
-    def math_and_result(self, sorted_list):
+    def math_and_result(self, sorted_list) -> list[Density]:
         densities = []  # Итоговый список плотностей
 
         for index, level in enumerate(sorted_list):  # Проходимся по списку
@@ -67,17 +66,16 @@ class DensityDetector:
             if asks is not None:
                 sorted_list_asks = sorted(asks, key=lambda level: float(level[0]))
 
-            densities = [
-                self.math_and_result(sorted_list_bids)
-                + self.math_and_result(sorted_list_asks)
-            ]
+            densities = self.math_and_result(sorted_list_bids) + self.math_and_result(sorted_list_asks)
 
             density_list = DensityList(symbol=symbol, densities=densities)
 
             if (
-                density_list != DensityList(symbol=symbol, densities=[[]])
+                density_list != DensityList(symbol=symbol, densities=[])
                 or density_list == []
             ):
                 result.append(density_list)
+
+        logger.info(result)
 
         return result

@@ -71,6 +71,8 @@ async def main():
     client_binacne = DerivativesTradingUsdsFutures(config_rest_api=config)
     ##
     connect = os.getenv("TABLE")
+    if connect is None:
+        return
     dp["repo"] = Repo(connect)
     await dp["repo"].connect_db()
     ##

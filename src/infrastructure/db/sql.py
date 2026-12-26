@@ -67,7 +67,7 @@ class Repo:
             tg_id_all_users = await cursor.fetchall()
             list_og_tgid = []
             for i in tg_id_all_users:
-                await list_og_tgid.append(i[0])
+                list_og_tgid.append(i[0])
             return list_og_tgid
 
     async def changeTimerSettings(self, timer, user: User):
@@ -83,7 +83,7 @@ class Repo:
         if column is None:
             return
         async with self.pool.connection() as conn, conn.cursor() as cursor:
-            await cursor.execute(
+            await cursor.execute( 
                 f"UPDATE timer SET {column} = %s WHERE user_id = %s",
                 (Jsonb(timer), user_id),
             )
@@ -124,7 +124,7 @@ class Repo:
                 return
             return True
 
-    async def addTimer(self, user: User, timer: Timer | list[Timer]):
+    async def addTimer(self, user: User, timer: list[Timer]):
         user_id = await self.get_user_id(user)
 
         if user_id is None:
@@ -172,7 +172,7 @@ class Repo:
                 return
             return True
 
-    async def getForexSettings(self, user: User):
+    async def getForexSettings(self, user: User) -> None | list:
         user_id = await self.get_user_id(user)
 
         if user_id is None:

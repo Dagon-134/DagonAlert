@@ -41,6 +41,9 @@ bot = Bot(token=bot_url)
 async def send_to_user(user_id, is_binance, alert, repo: Repo):
     isSettings = await repo.getForexSettings(user_id)
 
+    if isSettings is None:
+        return
+
     if is_binance:
         logger.info("binance")
         if isSettings[0][0]:
@@ -129,10 +132,13 @@ async def forex_settings1(callback: CallbackQuery, repo: Repo):
     tg_id = callback.from_user.id
     user = User(tg_id=tg_id, name=name)
     settings = await repo.getForexSettings(user)
-    await callback.message.edit_text(
-        text="Нынешняя настройка.\nДля того, чтобы поменять нажмите на биржу.",
-        reply_markup=settings_forex(user, settings[0][1], settings[0][0]),
-    )
+    if settings is None: 
+        return
+    if isinstance(callback.message, Message):
+        await callback.message.edit_text(
+            text="Нынешняя настройка.\nДля того, чтобы поменять нажмите на биржу.",
+            reply_markup=settings_forex(user, settings[0][1], settings[0][0]),
+        )
 
     await callback.answer()
 
@@ -140,13 +146,19 @@ async def forex_settings1(callback: CallbackQuery, repo: Repo):
 # Биржи
 @rt_handler.callback_query(F.data.startswith("toggle:"))
 async def forex_settings2(callback: CallbackQuery, repo: Repo):
+    if callback.data is None: 
+        return
+    
     name = callback.from_user.first_name
     tg_id = callback.from_user.id
     user = User(tg_id=tg_id, name=name)
     logger.info("начинаю чекать изменения")
     settings = await repo.getForexSettings(user)
+
+    if settings is None: 
+        return
+    
     forex = callback.data.split(":")[1]
-    logger.info(forex)
     new_cust: bool
     if forex == "Binance":
         new_cust = not settings[0][0]
@@ -157,10 +169,13 @@ async def forex_settings2(callback: CallbackQuery, repo: Repo):
 
     settings = await repo.getForexSettings(user)
 
-    await callback.message.edit_reply_markup(
-        reply_markup=settings_forex(user, settings[0][1], settings[0][0])
-    )
-
+    if settings is None: 
+        return
+    
+    if isinstance(callback.message, Message):
+        await callback.message.edit_reply_markup(
+            reply_markup=settings_forex(user, settings[0][1], settings[0][0])
+        )
 
 # Выход из натсройки бирж
 @rt_handler.callback_query(F.data == "exit")
@@ -169,8 +184,11 @@ async def exit_forex_settings(callback: CallbackQuery):
         "Вы находитесь в настройках.\nВыберите параметр, который хотите поменять:"
     )
     main_menu_markup = settings_menu()
-
-    await callback.message.edit_text(text=main_menu_text, reply_markup=main_menu_markup)
+    if isinstance(callback.message, Message):
+        await callback.message.edit_text(
+            text=main_menu_text,
+            reply_markup=main_menu_markup,
+        )
     await callback.answer()
 
 
@@ -184,16 +202,24 @@ async def timer(callback: CallbackQuery, repo: Repo):
     timer = await repo.getTimerSettings(user)
     if isTimer is None:
         logger.info(f"timer н пользователя {name} : {tg_id} не существует")
-    await callback.message.edit_text(
-        text="⏰Что выберите?",
-        reply_markup=settings_timer(
-            timer[0]["isTimer"], timer[1]["isTimer"], timer[2]["isTimer"], user
-        ),
-    )
+
+    if timer is None:
+        return
+
+    if isinstance(callback.message, Message):
+        await callback.message.edit_text(
+            text="⏰Что выберите?",
+            reply_markup=settings_timer(
+                timer[0]["isTimer"], timer[1]["isTimer"], timer[2]["isTimer"], user
+            ),
+        )
 
 
 @rt_handler.callback_query(F.data.startswith("timer:"))
 async def turn_on_timer(callback: CallbackQuery, repo: Repo, sched: SchedulerStuff):
+    if callback.data is None:
+        return
+    
     await callback.answer(
         text="Таймер успешно подключён.\n\nЕсли хотите отключить зайдите обратно в Таймер и там отключите"
     )
@@ -202,6 +228,10 @@ async def turn_on_timer(callback: CallbackQuery, repo: Repo, sched: SchedulerStu
     user = User(tg_id=tg_id, name=name)
     timer = callback.data.split(":")[1]
     timer_settings = await repo.getTimerSettings(user)
+
+    if timer_settings is None:
+        return
+    
     for t in timer_settings:
         if t["timer"] == timer:
             if t["isTimer"] is True:
@@ -219,26 +249,19 @@ async def turn_on_timer(callback: CallbackQuery, repo: Repo, sched: SchedulerStu
                 await repo.changeTimerSettings(new_cust, user)
 
     timer_settings = await repo.getTimerSettings(user)
-    await callback.message.edit_reply_markup(
-        reply_markup=settings_timer(
-            timer_settings[0]["isTimer"],
-            timer_settings[1]["isTimer"],
-            timer_settings[2]["isTimer"],
-            user,
+
+    if timer_settings is None:
+        return
+
+    if isinstance(callback.message, Message):
+        await callback.message.edit_reply_markup(
+            reply_markup=settings_timer(
+                timer_settings[0]["isTimer"],
+                timer_settings[1]["isTimer"],
+                timer_settings[2]["isTimer"],
+                user,
+            )
         )
-    )
-
-
-@rt_handler.callback_query(F.data == "turnOff")
-async def turn_off_timer(callback: CallbackQuery, repo: Repo):
-    await callback.answer(
-        text="Таймер успешно отключён.\n\nЕсли хотите отключить зайдите обратно в Таймер и там подключить"
-    )
-    tg_id = callback.from_user.id
-    name = callback.from_user.first_name
-    user = User(tg_id=tg_id, name=name)
-    new_cust = False
-    await repo.changeTimerImformation(new_cust, user)
 
 
 @rt_handler.message(Command("get_volatility"))
@@ -263,6 +286,8 @@ async def scan_order_books(
     scaner: OrderBookScanner,
     detector: DensityDetector,
 ):
+    if message.bot is None: 
+        return
     msg = await message.answer(text="Подождите пару секунд...")
     await message.bot.send_chat_action(
         chat_id=message.chat.id, action=ChatAction.TYPING
@@ -282,4 +307,6 @@ async def scan_order_books(
 
 @rt_handler.message(F.sticker)
 async def get_sticker(message: Message):
+    if message.sticker is None:
+        return
     logger.info(message.sticker.file_id)

@@ -11,7 +11,7 @@ class GetCoins:
     def __init__(self, client):
         self.client = client
 
-    def get_coins(self):
+    def get_coins(self) -> list[Coin] | None:
         logger.info("достаю монеты")
         try:
             logger.info("Вошёл в get_coins")
@@ -25,4 +25,4 @@ class GetCoins:
 
         except (BinanceAPIException, BinanceRequestException) as e:
             logger.error(f"exchange_information() error: {e}")
-            return f"{e}"
+            return 

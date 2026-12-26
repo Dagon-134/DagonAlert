@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from src.core.value_objects.dentity import Density
+from src.core.value_objects.density import Density
 
 
 @dataclass
