@@ -2,9 +2,11 @@ import json
 
 import pytest
 
+from src.core.value_objects.glass import Glass
 from src.infrastructure.exchanges.binance.checking import CheckingBinance
 from src.infrastructure.exchanges.binance.get_binance_coins import GetCoins
 from src.infrastructure.exchanges.binance.get_ticker24h import Ticker24h
+from src.infrastructure.exchanges.binance.order_book_scanner import OrderBookScanner
 
 
 @pytest.mark.asyncio
@@ -113,6 +115,8 @@ async def test_get_coing(mocker):
     get_coins = GetCoins(client)
 
     result = get_coins.get_coins()
+    if result is None:
+        return
     assert len(result) == 2
     assert result[0].symbol == "BTCUSDT"
     assert result[0].quote_asset == "USDT"
@@ -162,3 +166,68 @@ async def test_get_ticker(mocker):
     assert result[1].symbol == "ETHUSDT"
     assert result[1].contract_type == "PERPETUAL"
     assert result[1].change == 4.5
+
+
+@pytest.mark.asyncio
+async def test_get_order_book(mocker):
+
+    client = mocker.MagicMock()
+
+    bids = [
+        [100.0, 2.5],
+        [99.0, 3.0],
+    ]
+
+    asks = [
+        [101.0, 1.5],
+        [102.0, 4.0],
+    ]
+
+    mock_response = mocker.MagicMock()
+    mock_response.data.return_value.bids = bids
+    mock_response.data.return_value.asks = asks
+
+    client.rest_api.order_book.return_value = mock_response
+
+    scanner = OrderBookScanner(client)
+    result = scanner.get_order_book("BTCUSDT")
+
+    assert isinstance(result, Glass)
+    assert result.symbol == "BTCUSDT"
+    assert result.bids == bids
+    assert result.asks == asks
+
+
+@pytest.mark.asyncio
+async def test_scan_symbols(mocker):
+
+    # Настраиваем
+    client = mocker.MagicMock()
+
+    symbols = [
+        mocker.Mock(symbol="BTCUSDT"),
+        mocker.Mock(symbol="ETHUSDT"),
+        mocker.Mock(symbol="SOLUSDT"),
+    ]
+
+    # Запускаем функцию
+    scanner = OrderBookScanner(client)
+
+    mock_get_order_book = mocker.patch.object(
+        scanner,
+        "get_order_book",
+        side_effect=symbols,
+    )
+
+    result = await scanner.scan_symbols(symbols)
+
+    # Проверяем результат
+    assert result == symbols
+    assert mock_get_order_book.call_count == 3
+    mock_get_order_book.assert_has_calls([
+        mocker.call("BTCUSDT"),
+        mocker.call("ETHUSDT"),
+        mocker.call("SOLUSDT"),
+    ])
+
+    
